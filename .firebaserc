@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "ibride-app"
+  },
+  "targets": {
+    "ibride-app": {
+      "hosting": {
+        "salon": ["ibride-salon"]
+      }
+    }
+  }
+}

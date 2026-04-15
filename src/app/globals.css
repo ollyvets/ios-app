@@ -84,6 +84,28 @@ body {
   animation: shimmer 1.4s ease infinite;
 }
 
+/* Pulse animation for processing indicator */
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Progress bar shimmer on unfilled portion */
+@keyframes bar-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.progress-track {
+  background: linear-gradient(90deg, var(--border) 25%, #ede8e4 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: bar-shimmer 2s ease infinite;
+}
+
 /* Modal entrance */
 @keyframes modalIn {
   0% { transform: scale(0.88); opacity: 0; }

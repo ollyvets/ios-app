@@ -1,4 +1,5 @@
 const ALLOWED_ORIGINS = [
+  "https://salon.ibride.online",
   "https://studio.ibride.online",
   "http://localhost:3000",
 ];

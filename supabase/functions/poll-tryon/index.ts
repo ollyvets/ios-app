@@ -1,0 +1,196 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
+import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+
+const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
+
+interface RequestBody {
+  fitting_id: string;
+  salon_id: string;
+  demo_pin: string | null;
+}
+
+Deno.serve(async (req) => {
+  const origin = getAllowedOrigin(req);
+
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders(origin) });
+  }
+
+  try {
+    const body: RequestBody = await req.json();
+    const { fitting_id, salon_id, demo_pin } = body;
+
+    if (!fitting_id || !salon_id) {
+      return json({ error: "Missing required fields" }, 200, origin);
+    }
+
+    const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+    // Get all fitting_images for this fitting
+    const { data: allImages, error: fetchErr } = await serviceClient
+      .from("fitting_images")
+      .select("id, dress_id, status, fashn_job_id")
+      .eq("fitting_id", fitting_id);
+
+    if (fetchErr || !allImages) {
+      return json({ error: "Failed to fetch fitting images" }, 200, origin);
+    }
+
+    // Find pending images that have a FASHN job ID
+    const pending = allImages.filter(
+      (img) => img.status === "processing" && img.fashn_job_id,
+    );
+
+    // Check each pending image's FASHN status
+    for (const img of pending) {
+      try {
+        const statusResp = await fetch(
+          `https://api.fashn.ai/v1/status/${img.fashn_job_id}`,
+          { headers: { Authorization: `Bearer ${FASHN_API_KEY}` } },
+        );
+
+        if (statusResp.status === 429) {
+          // Rate limited — skip this image, try next poll
+          continue;
+        }
+
+        const statusData = await statusResp.json();
+
+        if (statusData.status === "completed" && statusData.output?.[0]) {
+          // Download result and upload to storage
+          const imageResp = await fetch(statusData.output[0]);
+          const imageBuffer = await imageResp.arrayBuffer();
+          const storagePath = `${salon_id}/${fitting_id}/${img.dress_id}-${crypto.randomUUID()}.png`;
+
+          const { error: uploadErr } = await serviceClient.storage
+            .from("fitting-results")
+            .upload(storagePath, imageBuffer, { contentType: "image/png" });
+
+          const now = new Date().toISOString();
+          if (uploadErr) {
+            await serviceClient
+              .from("fitting_images")
+              .update({ status: "failed", error_message: `Storage upload failed: ${uploadErr.message}`, completed_at: now })
+              .eq("id", img.id);
+          } else {
+            await serviceClient
+              .from("fitting_images")
+              .update({ status: "completed", generated_image_path: storagePath, completed_at: now })
+              .eq("id", img.id);
+          }
+        } else if (statusData.status === "failed") {
+          const errorMsg = `FASHN generation failed: ${statusData.error || "unknown reason"}`;
+          await serviceClient
+            .from("fitting_images")
+            .update({ status: "failed", error_message: errorMsg, completed_at: new Date().toISOString() })
+            .eq("id", img.id);
+        }
+        // If still processing — do nothing, next poll will check again
+      } catch (err) {
+        console.error(`poll-tryon error for image ${img.id}:`, err);
+        // Don't fail the whole poll — continue checking other images
+      }
+    }
+
+    // Recount statuses after updates
+    const { data: updatedImages } = await serviceClient
+      .from("fitting_images")
+      .select("status")
+      .eq("fitting_id", fitting_id);
+
+    const counts = {
+      completed: 0,
+      failed: 0,
+      processing: 0,
+    };
+    for (const img of updatedImages || []) {
+      if (img.status === "completed") counts.completed++;
+      else if (img.status === "failed") counts.failed++;
+      else counts.processing++;
+    }
+
+    // Finalize if no more processing
+    let fittingStatus = "processing";
+    if (counts.processing === 0) {
+      if (counts.completed === 0) fittingStatus = "failed";
+      else if (counts.failed > 0) fittingStatus = "partial_failed";
+      else fittingStatus = "completed";
+
+      // CAS: only first writer finalizes
+      const { data: updated } = await serviceClient
+        .from("fittings")
+        .update({ status: fittingStatus })
+        .eq("id", fitting_id)
+        .eq("status", "processing")
+        .select("id");
+
+      if (updated && updated.length > 0) {
+        // Collect error messages
+        if (counts.failed > 0) {
+          const { data: failedRows } = await serviceClient
+            .from("fitting_images")
+            .select("error_message")
+            .eq("fitting_id", fitting_id)
+            .eq("status", "failed");
+
+          const errorMessages = (failedRows || [])
+            .map((r: { error_message: string | null }) => r.error_message)
+            .filter(Boolean);
+
+          if (errorMessages.length > 0) {
+            await serviceClient
+              .from("fittings")
+              .update({ error_message: errorMessages.join("; ") })
+              .eq("id", fitting_id);
+          }
+
+          // Refund credits for failed images
+          if (demo_pin) {
+            const { data: pinRow } = await serviceClient
+              .from("demo_pins")
+              .select("credits_used")
+              .eq("pin_code", demo_pin)
+              .single();
+            if (pinRow) {
+              await serviceClient
+                .from("demo_pins")
+                .update({ credits_used: Math.max(0, pinRow.credits_used - counts.failed) })
+                .eq("pin_code", demo_pin);
+            }
+          } else {
+            const { data: profile } = await serviceClient
+              .from("salon_profiles")
+              .select("tryons_used")
+              .eq("id", salon_id)
+              .single();
+            if (profile) {
+              await serviceClient
+                .from("salon_profiles")
+                .update({ tryons_used: Math.max(0, profile.tryons_used - counts.failed) })
+                .eq("id", salon_id);
+            }
+          }
+        }
+      }
+    }
+
+    return json({
+      status: fittingStatus,
+      completed: counts.completed,
+      failed: counts.failed,
+      processing: counts.processing,
+    }, 200, origin);
+  } catch (err) {
+    console.error("poll-tryon error:", err);
+    return json({ error: "Internal server error" }, 200, getAllowedOrigin(req));
+  }
+});
+
+function json(body: unknown, status: number, origin: string) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json" },
+  });
+}

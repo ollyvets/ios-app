@@ -22,6 +22,7 @@ export type Fitting = {
   salon_id: string;
   bride_photo_path: string;
   status: FittingStatus;
+  error_message: string | null;
   created_at: string;
   deleted_at: string | null;
 };
@@ -31,8 +32,11 @@ export type FittingImage = {
   fitting_id: string;
   dress_id: string;
   generated_image_path: string | null;
+  fashn_job_id: string | null;
   status: FittingImageStatus;
+  error_message: string | null;
   created_at: string;
+  completed_at: string | null;
 };
 
 export type DemoPin = {
@@ -65,14 +69,14 @@ export type Database = {
       };
       fittings: {
         Row: Fitting;
-        Insert: { salon_id: string; bride_photo_path: string; status?: FittingStatus };
-        Update: { status?: FittingStatus; deleted_at?: string | null };
+        Insert: { salon_id: string; bride_photo_path: string; status?: FittingStatus; error_message?: string | null };
+        Update: { status?: FittingStatus; error_message?: string | null; deleted_at?: string | null };
         Relationships: [];
       };
       fitting_images: {
         Row: FittingImage;
-        Insert: { fitting_id: string; dress_id: string; status?: FittingImageStatus; generated_image_path?: string | null };
-        Update: { status?: FittingImageStatus; generated_image_path?: string | null };
+        Insert: { fitting_id: string; dress_id: string; status?: FittingImageStatus; generated_image_path?: string | null; error_message?: string | null; fashn_job_id?: string | null; completed_at?: string | null };
+        Update: { status?: FittingImageStatus; generated_image_path?: string | null; error_message?: string | null; fashn_job_id?: string | null; completed_at?: string | null };
         Relationships: [];
       };
       demo_pins: {
