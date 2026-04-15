@@ -103,8 +103,10 @@ CREATE POLICY salon_profiles_update_own ON salon_profiles
   WITH CHECK (auth.uid() = id);
 
 -- dresses: salon sees own, can insert/update/delete own
+-- Note: deleted_at filtering is done in app queries, not RLS
+-- (RLS filtering breaks soft-delete updates — updated row must pass SELECT policy)
 CREATE POLICY dresses_select_own ON dresses
-  FOR SELECT USING (salon_id = auth.uid() AND deleted_at IS NULL);
+  FOR SELECT USING (salon_id = auth.uid());
 
 CREATE POLICY dresses_insert_own ON dresses
   FOR INSERT WITH CHECK (salon_id = auth.uid());
@@ -115,9 +117,11 @@ CREATE POLICY dresses_update_own ON dresses
 CREATE POLICY dresses_delete_own ON dresses
   FOR DELETE USING (salon_id = auth.uid());
 
--- fittings: salon sees own (not soft-deleted)
+-- fittings: salon sees own
+-- Note: deleted_at filtering is done in app queries, not RLS
+-- (RLS filtering breaks soft-delete updates — updated row must pass SELECT policy)
 CREATE POLICY fittings_select_own ON fittings
-  FOR SELECT USING (salon_id = auth.uid() AND deleted_at IS NULL);
+  FOR SELECT USING (salon_id = auth.uid());
 
 CREATE POLICY fittings_insert_own ON fittings
   FOR INSERT WITH CHECK (salon_id = auth.uid());

@@ -197,17 +197,17 @@ export default function FittingDetailsPage() {
             key={img.id}
             className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] mb-3 overflow-hidden"
           >
-            <div className="w-full h-[280px]">
+            <div className="w-full">
               {getImageUrl(img.id) ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={getImageUrl(img.id)}
                   alt={`Fitting look ${i + 1}`}
-                  className="w-full h-full object-cover"
+                  className="w-full h-auto block"
                   loading="lazy"
                 />
               ) : (
-                <div className="w-full h-full animate-shimmer" />
+                <div className="w-full h-[280px] animate-shimmer" />
               )}
             </div>
             <div className="flex p-2.5 gap-2">

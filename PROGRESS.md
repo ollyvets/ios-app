@@ -70,6 +70,8 @@
 - **Rewrote Edge Function `generate-fitting`**: replaced RPC credit calls with direct `tryons_used` increment/decrement; replaced `getPublicUrl` with `createSignedUrl` for FASHN API; direct `demo_pins` table queries instead of `validate_and_reserve_demo` RPC
 - **Fixed ES256 JWT issue**: Edge Functions deployed with `--no-verify-jwt` — project uses asymmetric JWT (ES256) incompatible with gateway's HS256 check; auth handled inside functions
 - **End-to-end generation verified**: CLI test confirmed fitting generation works (FASHN API + storage upload + status update)
+- **Fixed fitting/dress delete**: RLS SELECT policies had `deleted_at IS NULL` which blocked soft-delete updates (PostgreSQL requires updated row to pass SELECT policy). Removed from both `fittings` and `dresses` tables — app queries handle filtering instead
+- **Fitting details full-height images**: removed fixed `h-[280px]` constraint
 
 ## Next Steps
 1. **PWA icons**: generate actual icons (placeholder paths in manifest)
@@ -96,3 +98,4 @@
 - **Private storage buckets** — all 3 buckets (dresses, bride-photos, fitting-results) are private; frontend uses `createSignedUrl` (1hr expiry) instead of `getPublicUrl`
 - **Simple credit model** — `tryons_limit`/`tryons_used` on salon_profiles, no RPCs or credit_transactions table
 - **Edge Functions deployed with --no-verify-jwt** — Supabase project uses ES256 JWT (asymmetric), incompatible with Edge Function gateway's HS256 check; auth handled inside functions via `getUser()`
+- **No `deleted_at IS NULL` in RLS** — soft-delete filtering done in app queries, not RLS policies (PostgreSQL requires updated rows to pass SELECT policy, which blocks soft-delete updates)
