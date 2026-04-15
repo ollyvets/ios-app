@@ -115,10 +115,22 @@ export default function CatalogPage() {
     fetchDresses();
   };
 
-  const getDressUrl = (path: string) => {
-    const { data } = supabase.storage.from("dresses").getPublicUrl(path);
-    return data.publicUrl;
-  };
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!dresses.length) return;
+    const loadUrls = async () => {
+      const urls: Record<string, string> = {};
+      for (const dress of dresses) {
+        const { data } = await supabase.storage
+          .from("dresses")
+          .createSignedUrl(dress.image_path, 3600);
+        if (data?.signedUrl) urls[dress.id] = data.signedUrl;
+      }
+      setImageUrls(urls);
+    };
+    loadUrls();
+  }, [dresses]);
 
   if (isDemo) {
     return (
@@ -199,14 +211,18 @@ export default function CatalogPage() {
               key={dress.id}
               className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] mb-3 overflow-hidden"
             >
-              <div className="w-full h-[200px] relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={getDressUrl(dress.image_path)}
-                  alt="Dress"
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
+              <div className="w-full relative">
+                {imageUrls[dress.id] ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={imageUrls[dress.id]}
+                    alt="Dress"
+                    className="w-full h-auto block"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-[200px] animate-shimmer" />
+                )}
               </div>
               <div className="flex items-center justify-between px-3.5 py-3">
                 <span className="text-[13px] text-text-secondary">

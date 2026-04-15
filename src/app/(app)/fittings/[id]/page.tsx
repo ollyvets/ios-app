@@ -32,10 +32,27 @@ export default function FittingDetailsPage() {
     fetchDetails();
   }, [fetchDetails]);
 
-  const getImageUrl = (path: string) => {
-    const { data } = supabase.storage.from("fitting-results").getPublicUrl(path);
-    return data.publicUrl;
-  };
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const successful = images.filter(
+      (img) => img.status === "completed" && img.generated_image_path
+    );
+    if (!successful.length) return;
+    const loadUrls = async () => {
+      const urls: Record<string, string> = {};
+      for (const img of successful) {
+        const { data } = await supabase.storage
+          .from("fitting-results")
+          .createSignedUrl(img.generated_image_path!, 3600);
+        if (data?.signedUrl) urls[img.id] = data.signedUrl;
+      }
+      setImageUrls(urls);
+    };
+    loadUrls();
+  }, [images]);
+
+  const getImageUrl = (imgId: string) => imageUrls[imgId] || "";
 
   const downloadImage = async (url: string, index: number) => {
     const response = await fetch(url);
@@ -64,7 +81,7 @@ export default function FittingDetailsPage() {
       (img) => img.status === "completed" && img.generated_image_path
     );
     for (let i = 0; i < successful.length; i++) {
-      await downloadImage(getImageUrl(successful[i].generated_image_path!), i);
+      await downloadImage(getImageUrl(successful[i].id), i);
     }
   };
 
@@ -75,7 +92,7 @@ export default function FittingDetailsPage() {
     );
     const files: File[] = [];
     for (const img of successful) {
-      const response = await fetch(getImageUrl(img.generated_image_path!));
+      const response = await fetch(getImageUrl(img.id));
       const blob = await response.blob();
       files.push(new File([blob], `fitting-${files.length + 1}.jpg`, { type: "image/jpeg" }));
     }
@@ -181,25 +198,29 @@ export default function FittingDetailsPage() {
             className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] mb-3 overflow-hidden"
           >
             <div className="w-full h-[280px]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={getImageUrl(img.generated_image_path!)}
-                alt={`Fitting look ${i + 1}`}
-                className="w-full h-full object-cover"
-                loading="lazy"
-              />
+              {getImageUrl(img.id) ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={getImageUrl(img.id)}
+                  alt={`Fitting look ${i + 1}`}
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <div className="w-full h-full animate-shimmer" />
+              )}
             </div>
             <div className="flex p-2.5 gap-2">
               <button
                 onClick={() =>
-                  downloadImage(getImageUrl(img.generated_image_path!), i)
+                  downloadImage(getImageUrl(img.id), i)
                 }
                 className="flex-1 h-9 border-[1.5px] border-border rounded-lg bg-transparent text-[13px] font-medium text-text-secondary flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Download size={13} /> Download
               </button>
               <button
-                onClick={() => shareImage(getImageUrl(img.generated_image_path!))}
+                onClick={() => shareImage(getImageUrl(img.id))}
                 className="flex-1 h-9 border-[1.5px] border-border rounded-lg bg-transparent text-[13px] font-medium text-text-secondary flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Share2 size={13} /> Share

@@ -1,6 +1,6 @@
 # Bridal Studio — Implementation Progress
 
-> Last updated: 2026-04-15
+> Last updated: 2026-04-15 (Session 3)
 
 ## Implementation Plan
 
@@ -19,7 +19,7 @@
 | 3 | Edge Function validate-demo-pin | DONE |
 | 4 | Fittings list + Fitting details | DONE (screens written) |
 | 5 | Settings + PWA polish + Demo PINs | PARTIALLY DONE |
-| 6 | Deploy Edge Functions | DONE |
+| 6 | Deploy Edge Functions (--no-verify-jwt) | DONE |
 | 6 | Deploy frontend + Verify | TODO |
 
 ## What's Done
@@ -62,18 +62,24 @@
 - **.env.local**: configured with Supabase URL + anon key
 - **Build passes**: all 12 pages, zero type errors
 
+### Session 3 (2026-04-15)
+- **Fixed private storage buckets**: all frontend pages (catalog, tryon, fitting details) switched from `getPublicUrl` to `createSignedUrl` (1hr expiry)
+- **Fixed empty src warning**: conditional rendering with shimmer placeholder while signed URLs load
+- **Catalog full-height images**: removed fixed `h-[200px]` constraint, images display at natural aspect ratio
+- **Simplified credit model**: removed `credit_transactions` table type and all RPC definitions (`get_remaining_credits`, `reserve_credits`, `consume_credits`, `refund_credits`) from TypeScript types — DB uses `tryons_limit`/`tryons_used` directly
+- **Rewrote Edge Function `generate-fitting`**: replaced RPC credit calls with direct `tryons_used` increment/decrement; replaced `getPublicUrl` with `createSignedUrl` for FASHN API; direct `demo_pins` table queries instead of `validate_and_reserve_demo` RPC
+- **Fixed ES256 JWT issue**: Edge Functions deployed with `--no-verify-jwt` — project uses asymmetric JWT (ES256) incompatible with gateway's HS256 check; auth handled inside functions
+- **End-to-end generation verified**: CLI test confirmed fitting generation works (FASHN API + storage upload + status update)
+
 ## Next Steps
-1. **Install Supabase CLI**: `brew install supabase/tap/supabase`
-2. **Deploy Edge Functions**: `supabase functions deploy generate-fitting` + `supabase functions deploy validate-demo-pin`
-3. **Create test salon account** in DB (manual INSERT into salon_profiles + Supabase auth user)
-4. **Local testing**: `npm run dev` → test full flow
-5. **PWA icons**: generate actual icons (placeholder paths in manifest)
-6. **Hosting**: set up studio.ibride.online (Vercel or Firebase)
+1. **PWA icons**: generate actual icons (placeholder paths in manifest)
+2. **Hosting**: set up studio.ibride.online (Vercel or Firebase)
+3. **Settings page**: complete remaining functionality
+4. **Demo PIN flow**: end-to-end testing
 
 ## Known Issues
 1. **PWA icons**: Placeholder paths in manifest, actual icons not generated
 2. **Hosting**: Need to set up studio.ibride.online (Vercel or Firebase)
-3. **Storage buckets**: Defined in migration but may need `public: true` for fitting-results if getPublicUrl is used (currently all private)
 
 ## Key Decisions
 - **Separate project** from iBride main app (separate DB, separate URL, separate codebase)
@@ -87,3 +93,6 @@
 - **Synchronous Edge Function** — generate-fitting processes all FASHN jobs before returning (30-45s), processing page shows animation while waiting
 - **salon_profiles.id = auth.uid()** — salon's user ID is the salon ID (simplifies RLS)
 - **Demo PINs**: pin ID used as virtual salon_id for demo fittings
+- **Private storage buckets** — all 3 buckets (dresses, bride-photos, fitting-results) are private; frontend uses `createSignedUrl` (1hr expiry) instead of `getPublicUrl`
+- **Simple credit model** — `tryons_limit`/`tryons_used` on salon_profiles, no RPCs or credit_transactions table
+- **Edge Functions deployed with --no-verify-jwt** — Supabase project uses ES256 JWT (asymmetric), incompatible with Edge Function gateway's HS256 check; auth handled inside functions via `getUser()`

@@ -8,6 +8,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
 const MAX_CONCURRENT = 5;
 const POLL_INTERVAL_MS = 3000;
 const MAX_POLL_ITERATIONS = 40; // 120s total
+const SIGNED_URL_EXPIRY = 600; // 10 min — enough for FASHN to download
 
 interface RequestBody {
   salon_id: string | null;
@@ -35,20 +36,36 @@ Deno.serve(async (req) => {
       return json({ error: "Max 10 dresses per fitting" }, 400, origin);
     }
 
-    // 3. Auth: salon session or demo PIN
+    // 2. Auth: salon session or demo PIN
     const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     let salonId: string;
 
     if (demo_pin) {
-      // Demo PIN flow — validate PIN and get/create demo salon
-      const { data: pinData, error: pinError } = await serviceClient
-        .rpc("validate_and_reserve_demo", { p_pin: demo_pin, p_count: dress_ids.length });
-      if (pinError || !pinData?.salon_id) {
-        const msg = pinError?.message || "Invalid demo PIN";
-        const status = msg.includes("exhausted") ? 402 : msg.includes("rate_limited") ? 429 : 403;
-        return json({ error: msg }, status, origin);
+      // Demo PIN flow — validate PIN and reserve credits
+      const { data: pinRow, error: pinError } = await serviceClient
+        .from("demo_pins")
+        .select("id, credits_total, credits_used, expires_at")
+        .eq("pin_code", demo_pin)
+        .single();
+
+      if (pinError || !pinRow) {
+        return json({ error: "Invalid demo PIN" }, 403, origin);
       }
-      salonId = pinData.salon_id;
+      if (new Date(pinRow.expires_at) < new Date()) {
+        return json({ error: "Demo PIN expired" }, 403, origin);
+      }
+      const demoRemaining = pinRow.credits_total - pinRow.credits_used;
+      if (demoRemaining < dress_ids.length) {
+        return json({ error: "Demo credits exhausted" }, 402, origin);
+      }
+
+      // Reserve demo credits
+      await serviceClient
+        .from("demo_pins")
+        .update({ credits_used: pinRow.credits_used + dress_ids.length })
+        .eq("id", pinRow.id);
+
+      salonId = pinRow.id; // use pin ID as virtual salon_id
     } else if (salon_id) {
       // Authenticated salon — verify via JWT
       const authHeader = req.headers.get("Authorization");
@@ -60,26 +77,39 @@ Deno.serve(async (req) => {
         global: { headers: { Authorization: `Bearer ${jwt}` } },
       });
 
-      // Verify user owns this salon (salon_id = user.id)
       const { data: { user }, error: userError } = await userClient.auth.getUser();
       if (userError || !user || user.id !== salon_id) {
         return json({ error: "Unauthorized salon" }, 403, origin);
       }
 
-      // Reserve credits
-      const { data: remaining, error: reserveError } = await serviceClient
-        .rpc("reserve_credits", { p_salon_id: salon_id, p_amount: dress_ids.length });
-      if (reserveError) {
-        const msg = reserveError.message;
-        const status = msg.includes("Insufficient") ? 402 : 500;
-        return json({ error: msg }, status, origin);
+      // Check credits via tryons_limit/tryons_used
+      const { data: profile, error: profileError } = await serviceClient
+        .from("salon_profiles")
+        .select("tryons_limit, tryons_used")
+        .eq("id", salon_id)
+        .single();
+
+      if (profileError || !profile) {
+        return json({ error: "Salon profile not found" }, 404, origin);
       }
+
+      const remaining = profile.tryons_limit - profile.tryons_used;
+      if (remaining < dress_ids.length) {
+        return json({ error: "Insufficient try-ons" }, 402, origin);
+      }
+
+      // Reserve credits by incrementing tryons_used
+      await serviceClient
+        .from("salon_profiles")
+        .update({ tryons_used: profile.tryons_used + dress_ids.length })
+        .eq("id", salon_id);
+
       salonId = salon_id;
     } else {
       return json({ error: "No salon_id or demo_pin" }, 400, origin);
     }
 
-    // 4. Create fitting record
+    // 3. Create fitting record
     const { data: fitting, error: fittingError } = await serviceClient
       .from("fittings")
       .insert({ salon_id: salonId, bride_photo_path, status: "processing" })
@@ -92,7 +122,7 @@ Deno.serve(async (req) => {
 
     const fittingId = fitting.id;
 
-    // 5. Create fitting_images records
+    // 4. Create fitting_images records
     const imageRecords = dress_ids.map((dressId) => ({
       fitting_id: fittingId,
       dress_id: dressId,
@@ -108,30 +138,36 @@ Deno.serve(async (req) => {
       return json({ error: "Failed to create fitting images" }, 500, origin);
     }
 
-    // 6. Get dress image URLs for FASHN
+    // 5. Get signed URLs for dress images (private buckets)
     const { data: dressRows } = await serviceClient
       .from("dresses")
       .select("id, image_path")
       .in("id", dress_ids);
 
-    const dressPathMap = new Map<string, string>();
+    const dressUrlMap = new Map<string, string>();
     for (const d of dressRows || []) {
-      const { data: urlData } = serviceClient.storage.from("dresses").getPublicUrl(d.image_path);
-      dressPathMap.set(d.id, urlData.publicUrl);
+      const { data: signedData } = await serviceClient.storage
+        .from("dresses")
+        .createSignedUrl(d.image_path, SIGNED_URL_EXPIRY);
+      if (signedData?.signedUrl) dressUrlMap.set(d.id, signedData.signedUrl);
     }
 
-    // Get bride photo URL
-    const { data: brideUrlData } = serviceClient.storage
+    // Get signed URL for bride photo
+    const { data: brideSignedData } = await serviceClient.storage
       .from("bride-photos")
-      .getPublicUrl(bride_photo_path);
-    const bridePhotoUrl = brideUrlData.publicUrl;
+      .createSignedUrl(bride_photo_path, SIGNED_URL_EXPIRY);
+    const bridePhotoUrl = brideSignedData?.signedUrl;
 
-    // 7. Process FASHN jobs in waves
+    if (!bridePhotoUrl) {
+      return json({ error: "Failed to get bride photo URL" }, 500, origin);
+    }
+
+    // 6. Process FASHN jobs in waves
     let completed = 0;
     let failed = 0;
 
     const processImage = async (img: { id: string; dress_id: string }) => {
-      const garmentUrl = dressPathMap.get(img.dress_id);
+      const garmentUrl = dressUrlMap.get(img.dress_id);
       if (!garmentUrl) {
         await serviceClient
           .from("fitting_images")
@@ -141,7 +177,6 @@ Deno.serve(async (req) => {
       }
 
       try {
-        // Call FASHN run
         const runResp = await fetch("https://api.fashn.ai/v1/run", {
           method: "POST",
           headers: {
@@ -199,7 +234,6 @@ Deno.serve(async (req) => {
           .from("fitting-results")
           .upload(storagePath, imageBuffer, { contentType: "image/png" });
 
-        // Update fitting_image record
         await serviceClient
           .from("fitting_images")
           .update({ status: "completed", generated_image_path: storagePath })
@@ -226,7 +260,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 8. Update fitting status
+    // 7. Update fitting status
     let fittingStatus: string;
     if (completed === 0) fittingStatus = "failed";
     else if (failed > 0) fittingStatus = "partial_failed";
@@ -237,26 +271,35 @@ Deno.serve(async (req) => {
       .update({ status: fittingStatus })
       .eq("id", fittingId);
 
-    // 9. Refund failed credits
+    // 8. Refund failed credits
     if (failed > 0) {
       if (demo_pin) {
-        await serviceClient.rpc("refund_demo_credits", { p_pin: demo_pin, p_count: failed });
+        // Refund demo credits
+        const { data: pinRow } = await serviceClient
+          .from("demo_pins")
+          .select("credits_used")
+          .eq("pin_code", demo_pin)
+          .single();
+        if (pinRow) {
+          await serviceClient
+            .from("demo_pins")
+            .update({ credits_used: Math.max(0, pinRow.credits_used - failed) })
+            .eq("pin_code", demo_pin);
+        }
       } else {
-        await serviceClient.rpc("refund_credits", {
-          p_salon_id: salonId,
-          p_fitting_id: fittingId,
-          p_amount: failed,
-        });
+        // Refund salon credits
+        const { data: profile } = await serviceClient
+          .from("salon_profiles")
+          .select("tryons_used")
+          .eq("id", salonId)
+          .single();
+        if (profile) {
+          await serviceClient
+            .from("salon_profiles")
+            .update({ tryons_used: Math.max(0, profile.tryons_used - failed) })
+            .eq("id", salonId);
+        }
       }
-    }
-
-    // 10. Consume credits (link to fitting for audit)
-    if (completed > 0 && !demo_pin) {
-      await serviceClient.rpc("consume_credits", {
-        p_salon_id: salonId,
-        p_fitting_id: fittingId,
-        p_amount: completed,
-      });
     }
 
     return json(

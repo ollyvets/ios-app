@@ -104,10 +104,22 @@ export default function TryOnPage() {
     router.replace("/fittings/processing");
   };
 
-  const getDressUrl = (path: string) => {
-    const { data } = supabase.storage.from("dresses").getPublicUrl(path);
-    return data.publicUrl;
-  };
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!dresses.length) return;
+    const loadUrls = async () => {
+      const urls: Record<string, string> = {};
+      for (const dress of dresses) {
+        const { data } = await supabase.storage
+          .from("dresses")
+          .createSignedUrl(dress.image_path, 3600);
+        if (data?.signedUrl) urls[dress.id] = data.signedUrl;
+      }
+      setImageUrls(urls);
+    };
+    loadUrls();
+  }, [dresses]);
 
   const canGenerate = selected.size > 0 && bridePhoto !== null;
 
@@ -159,13 +171,17 @@ export default function TryOnPage() {
                       isSelected ? "border-accent" : "border-transparent"
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={getDressUrl(dress.image_path)}
-                      alt="Dress"
-                      className="w-full h-full object-cover rounded-[8px]"
-                      loading="lazy"
-                    />
+                    {imageUrls[dress.id] ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={imageUrls[dress.id]}
+                        alt="Dress"
+                        className="w-full h-full object-cover rounded-[8px]"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full animate-shimmer rounded-[8px]" />
+                    )}
                     {isSelected && (
                       <span className="absolute top-1.5 right-1.5 w-5 h-5 bg-accent rounded-full flex items-center justify-center">
                         <Check size={11} className="text-white" />

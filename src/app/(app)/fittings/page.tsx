@@ -34,10 +34,10 @@ export default function FittingsPage() {
       .neq("status", "deleted")
       .order("created_at", { ascending: false });
 
-    const mapped = (data || []).map((f) => ({
+    const mapped = (data || []).map((f: Record<string, unknown>) => ({
       ...f,
       image_count:
-        (f.fitting_images as unknown as { count: number }[])?.[0]?.count || 0,
+        (f.fitting_images as { count: number }[])?.[0]?.count || 0,
     }));
 
     setFittings(mapped as FittingWithCount[]);
