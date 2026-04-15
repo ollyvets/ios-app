@@ -1,0 +1,133 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import type { User, Session } from "@supabase/supabase-js";
+import { supabase } from "./supabase";
+import type { SalonProfile } from "./types/database";
+
+interface AuthState {
+  user: User | null;
+  session: Session | null;
+  profile: SalonProfile | null;
+  loading: boolean;
+  isDemo: boolean;
+  demoPin: string | null;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+  enterDemo: (pin: string) => Promise<{ error: string | null }>;
+  refreshProfile: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthState | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<SalonProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
+  const [demoPin, setDemoPin] = useState<string | null>(null);
+
+  const fetchProfile = useCallback(async (userId: string) => {
+    const { data } = await supabase
+      .from("salon_profiles")
+      .select("*")
+      .eq("id", userId)
+      .single();
+    setProfile(data);
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    if (user) {
+      await fetchProfile(user.id);
+    }
+  }, [user, fetchProfile]);
+
+  useEffect(() => {
+    // Check for existing demo session
+    const savedPin = sessionStorage.getItem("demo_pin");
+    if (savedPin) {
+      setIsDemo(true);
+      setDemoPin(savedPin);
+      setLoading(false);
+      return;
+    }
+
+    // Check Supabase auth session
+    supabase.auth.getSession().then(({ data: { session: s } }) => {
+      setSession(s);
+      setUser(s?.user ?? null);
+      if (s?.user) {
+        fetchProfile(s.user.id);
+      }
+      setLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, s) => {
+        setSession(s);
+        setUser(s?.user ?? null);
+        if (s?.user) {
+          fetchProfile(s.user.id);
+        } else {
+          setProfile(null);
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
+  }, [fetchProfile]);
+
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error: error?.message ?? null };
+  };
+
+  const signOut = async () => {
+    setIsDemo(false);
+    setDemoPin(null);
+    sessionStorage.removeItem("demo_pin");
+    await supabase.auth.signOut();
+    setProfile(null);
+  };
+
+  const enterDemo = async (pin: string) => {
+    const { data, error } = await supabase.functions.invoke("validate-demo-pin", {
+      body: { pin },
+    });
+
+    if (error || !data?.valid) {
+      return { error: data?.error || "Invalid PIN" };
+    }
+
+    setIsDemo(true);
+    setDemoPin(pin);
+    sessionStorage.setItem("demo_pin", pin);
+    return { error: null };
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        profile,
+        loading,
+        isDemo,
+        demoPin,
+        signIn,
+        signOut,
+        enterDemo,
+        refreshProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within AuthProvider");
+  return ctx;
+}

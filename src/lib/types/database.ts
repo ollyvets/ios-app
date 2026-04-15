@@ -1,0 +1,122 @@
+export type FittingStatus = 'processing' | 'completed' | 'partial_failed' | 'failed' | 'deleted';
+export type FittingImageStatus = 'processing' | 'completed' | 'failed';
+
+export type SalonProfile = {
+  id: string;
+  salon_name: string;
+  tryons_limit: number;
+  tryons_used: number;
+  created_at: string;
+};
+
+export type Dress = {
+  id: string;
+  salon_id: string;
+  image_path: string;
+  created_at: string;
+  deleted_at: string | null;
+};
+
+export type Fitting = {
+  id: string;
+  salon_id: string;
+  bride_photo_path: string;
+  status: FittingStatus;
+  created_at: string;
+  deleted_at: string | null;
+};
+
+export type FittingImage = {
+  id: string;
+  fitting_id: string;
+  dress_id: string;
+  generated_image_path: string | null;
+  status: FittingImageStatus;
+  created_at: string;
+};
+
+export type CreditTransaction = {
+  id: string;
+  salon_id: string;
+  fitting_id: string | null;
+  amount: number;
+  reason: string | null;
+  created_at: string;
+};
+
+export type DemoPin = {
+  id: string;
+  pin_code: string;
+  pin_hash: string;
+  credits_total: number;
+  credits_used: number;
+  expires_at: string;
+  created_at: string;
+};
+
+// Supabase Database type for typed client
+// Must use `type` (not `interface`) — interfaces lack implicit index signatures
+// which breaks supabase-js GenericSchema constraint in strict mode
+export type Database = {
+  public: {
+    Tables: {
+      salon_profiles: {
+        Row: SalonProfile;
+        Insert: { id: string; salon_name: string; tryons_limit: number; tryons_used: number };
+        Update: { salon_name?: string; tryons_limit?: number; tryons_used?: number };
+        Relationships: [];
+      };
+      dresses: {
+        Row: Dress;
+        Insert: { salon_id: string; image_path: string };
+        Update: { deleted_at?: string | null };
+        Relationships: [];
+      };
+      fittings: {
+        Row: Fitting;
+        Insert: { salon_id: string; bride_photo_path: string; status?: FittingStatus };
+        Update: { status?: FittingStatus; deleted_at?: string | null };
+        Relationships: [];
+      };
+      fitting_images: {
+        Row: FittingImage;
+        Insert: { fitting_id: string; dress_id: string; status?: FittingImageStatus; generated_image_path?: string | null };
+        Update: { status?: FittingImageStatus; generated_image_path?: string | null };
+        Relationships: [];
+      };
+      credit_transactions: {
+        Row: CreditTransaction;
+        Insert: { salon_id: string; fitting_id?: string | null; amount: number; reason?: string | null };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      demo_pins: {
+        Row: DemoPin;
+        Insert: { pin_code: string; pin_hash: string; credits_total?: number; credits_used?: number; expires_at: string };
+        Update: { credits_used?: number };
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: {
+      get_remaining_credits: {
+        Args: { p_salon_id: string };
+        Returns: number;
+      };
+      reserve_credits: {
+        Args: { p_salon_id: string; p_amount: number };
+        Returns: boolean;
+      };
+      consume_credits: {
+        Args: { p_salon_id: string; p_fitting_id: string; p_amount: number };
+        Returns: void;
+      };
+      refund_credits: {
+        Args: { p_salon_id: string; p_fitting_id: string; p_amount: number };
+        Returns: void;
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};
