@@ -1,20 +1,32 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { TopBar } from "@/components/ui/top-bar";
 import { Download, Share2, AlertTriangle } from "lucide-react";
 import type { Fitting, FittingImage } from "@/lib/types/database";
 
+function useFittingId() {
+  // Static export serves placeholder HTML — useParams returns "_" instead of real ID.
+  // Read from window.location directly.
+  const [id, setId] = useState("");
+  useEffect(() => {
+    const match = window.location.pathname.match(/\/fittings\/([^/]+)/);
+    if (match) setId(match[1]);
+  }, []);
+  return id;
+}
+
 export default function FittingDetails() {
-  const { id } = useParams<{ id: string }>();
+  const id = useFittingId();
   const router = useRouter();
   const [fitting, setFitting] = useState<Fitting | null>(null);
   const [images, setImages] = useState<FittingImage[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchDetails = useCallback(async () => {
+    if (!id) return null;
     const [{ data: f }, { data: imgs }] = await Promise.all([
       supabase.from("fittings").select("*").eq("id", id).single(),
       supabase
