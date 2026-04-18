@@ -1,13 +1,21 @@
-const ALLOWED_ORIGINS = [
+const EXACT_ORIGINS = [
   "https://salon.ibride.online",
   "https://ibride-salon.web.app",
   "https://studio.ibride.online",
   "http://localhost:3000",
 ];
 
+// Firebase Hosting preview channels created by .github/workflows/deploy-preview.yml
+// (format: https://ibride-salon--pr-<N>-<hash>.web.app).
+const PREVIEW_ORIGIN_RE = /^https:\/\/ibride-salon--pr-\d+-[a-z0-9]+\.web\.app$/;
+
+function isAllowedOrigin(origin: string): boolean {
+  return EXACT_ORIGINS.includes(origin) || PREVIEW_ORIGIN_RE.test(origin);
+}
+
 export function getAllowedOrigin(req: Request): string {
   const origin = req.headers.get("Origin") || "";
-  return ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return isAllowedOrigin(origin) ? origin : EXACT_ORIGINS[0];
 }
 
 export function corsHeaders(origin: string) {
