@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
         images: imagePayloads,
       },
       200,
-      origin,
+      origin
     );
   } catch (err) {
     console.error("generate-fitting error:", err);

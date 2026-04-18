@@ -8,33 +8,10 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import type { Dress } from "@/lib/types/database";
+import { compressImage, pickExtension } from "@/lib/compress";
+import { formatDressDate } from "@/lib/format";
 
 const MAX_DRESSES = 50;
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
-
-async function compressImage(file: File): Promise<Blob> {
-  if (file.size <= MAX_IMAGE_SIZE) return file;
-
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      const canvas = document.createElement("canvas");
-      const scale = Math.sqrt(MAX_IMAGE_SIZE / file.size);
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      const ctx = canvas.getContext("2d")!;
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob(
-        (blob) => resolve(blob || file),
-        "image/jpeg",
-        0.85
-      );
-    };
-    img.src = url;
-  });
-}
 
 export default function CatalogPage() {
   const { user, isDemo } = useAuth();
@@ -85,7 +62,7 @@ export default function CatalogPage() {
     for (let i = 0; i < toUpload.length; i++) {
       const file = toUpload[i];
       const compressed = await compressImage(file);
-      const ext = file.name.split(".").pop() || "jpg";
+      const ext = pickExtension(file.name);
       const path = `${salonId}/${crypto.randomUUID()}.${ext}`;
 
       await supabase.storage.from("dresses").upload(path, compressed, {
@@ -226,10 +203,7 @@ export default function CatalogPage() {
               </div>
               <div className="flex items-center justify-between px-3.5 py-3">
                 <span className="text-[13px] text-text-secondary">
-                  {new Date(dress.created_at).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {formatDressDate(dress.created_at)}
                 </span>
                 <button
                   onClick={() => setDeleteTarget(dress)}
@@ -248,9 +222,7 @@ export default function CatalogPage() {
         open={limitModal}
         onClose={() => setLimitModal(false)}
         title="Catalog Full"
-        actions={
-          <Button onClick={() => setLimitModal(false)}>OK</Button>
-        }
+        actions={<Button onClick={() => setLimitModal(false)}>OK</Button>}
       >
         Catalog limit reached. Delete dresses to add new ones.
       </Modal>

@@ -1,5 +1,5 @@
-export type FittingStatus = 'processing' | 'completed' | 'partial_failed' | 'failed' | 'deleted';
-export type FittingImageStatus = 'processing' | 'completed' | 'failed';
+export type FittingStatus = "processing" | "completed" | "partial_failed" | "failed" | "deleted";
+export type FittingImageStatus = "processing" | "completed" | "failed";
 
 export type SalonProfile = {
   id: string;
@@ -69,19 +69,48 @@ export type Database = {
       };
       fittings: {
         Row: Fitting;
-        Insert: { salon_id: string; bride_photo_path: string; status?: FittingStatus; error_message?: string | null };
-        Update: { status?: FittingStatus; error_message?: string | null; deleted_at?: string | null };
+        Insert: {
+          salon_id: string;
+          bride_photo_path: string;
+          status?: FittingStatus;
+          error_message?: string | null;
+        };
+        Update: {
+          status?: FittingStatus;
+          error_message?: string | null;
+          deleted_at?: string | null;
+        };
         Relationships: [];
       };
       fitting_images: {
         Row: FittingImage;
-        Insert: { fitting_id: string; dress_id: string; status?: FittingImageStatus; generated_image_path?: string | null; error_message?: string | null; fashn_job_id?: string | null; completed_at?: string | null };
-        Update: { status?: FittingImageStatus; generated_image_path?: string | null; error_message?: string | null; fashn_job_id?: string | null; completed_at?: string | null };
+        Insert: {
+          fitting_id: string;
+          dress_id: string;
+          status?: FittingImageStatus;
+          generated_image_path?: string | null;
+          error_message?: string | null;
+          fashn_job_id?: string | null;
+          completed_at?: string | null;
+        };
+        Update: {
+          status?: FittingImageStatus;
+          generated_image_path?: string | null;
+          error_message?: string | null;
+          fashn_job_id?: string | null;
+          completed_at?: string | null;
+        };
         Relationships: [];
       };
       demo_pins: {
         Row: DemoPin;
-        Insert: { pin_code: string; pin_hash: string; credits_total?: number; credits_used?: number; expires_at: string };
+        Insert: {
+          pin_code: string;
+          pin_hash: string;
+          credits_total?: number;
+          credits_used?: number;
+          expires_at: string;
+        };
         Update: { credits_used?: number };
         Relationships: [];
       };

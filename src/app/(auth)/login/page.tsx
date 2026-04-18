@@ -36,9 +36,7 @@ export default function LoginPage() {
       <h1 className="text-[28px] font-bold text-text-primary text-center leading-tight">
         Bridal Studio
       </h1>
-      <p className="text-sm text-text-secondary text-center mt-1.5 mb-10">
-        AI Fitting Suite
-      </p>
+      <p className="text-sm text-text-secondary text-center mt-1.5 mb-10">AI Fitting Suite</p>
 
       <form onSubmit={handleLogin}>
         <div className="mb-4">
@@ -74,9 +72,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {error && (
-          <p className="text-[13px] text-danger mt-2.5">{error}</p>
-        )}
+        {error && <p className="text-[13px] text-danger mt-2.5">{error}</p>}
 
         <Button type="submit" loading={loading} className="mt-5">
           Log In

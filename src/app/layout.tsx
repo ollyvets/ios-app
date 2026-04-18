@@ -34,9 +34,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>
       <body className="h-full">
-        <Providers>
-          {children}
-        </Providers>
+        <Providers>{children}</Providers>
         <ServiceWorkerRegister />
       </body>
     </html>

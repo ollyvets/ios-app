@@ -9,6 +9,8 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import type { Fitting } from "@/lib/types/database";
+import { formatFittingDate } from "@/lib/format";
+import { fittingListSubtitle } from "@/lib/status-badge";
 
 interface FittingWithCount extends Fitting {
   image_count: number;
@@ -36,8 +38,7 @@ export default function FittingsPage() {
 
     const mapped = (data || []).map((f: Record<string, unknown>) => ({
       ...f,
-      image_count:
-        (f.fitting_images as { count: number }[])?.[0]?.count || 0,
+      image_count: (f.fitting_images as { count: number }[])?.[0]?.count || 0,
     }));
 
     setFittings(mapped as FittingWithCount[]);
@@ -58,16 +59,6 @@ export default function FittingsPage() {
     fetchFittings();
   };
 
-  const formatDate = (iso: string) => {
-    const d = new Date(iso);
-    return d.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
   return (
     <>
       <TopBar title="Fittings" />
@@ -76,15 +67,17 @@ export default function FittingsPage() {
         {loading ? (
           <>
             {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-shimmer rounded-[var(--radius-card)] h-[84px] mb-2.5" />
+              <div
+                key={i}
+                className="animate-shimmer rounded-[var(--radius-card)] h-[84px] mb-2.5"
+              />
             ))}
           </>
         ) : fittings.length === 0 ? (
           <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
             <div className="text-6xl text-text-tertiary">✨</div>
             <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed">
-              No fittings yet. Create your first fitting to see generated looks
-              here.
+              No fittings yet. Create your first fitting to see generated looks here.
             </p>
           </div>
         ) : (
@@ -99,13 +92,10 @@ export default function FittingsPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-text-primary">
-                  {formatDate(fitting.created_at)}
+                  {formatFittingDate(fitting.created_at)}
                 </p>
                 <p className="text-[13px] text-text-secondary mt-0.5">
-                  {fitting.image_count} look{fitting.image_count !== 1 ? "s" : ""}
-                  {fitting.status === "processing" && " · Processing..."}
-                  {fitting.status === "partial_failed" && " · Partial"}
-                  {fitting.status === "failed" && " · Failed"}
+                  {fittingListSubtitle(fitting.status, fitting.image_count)}
                 </p>
               </div>
               <button

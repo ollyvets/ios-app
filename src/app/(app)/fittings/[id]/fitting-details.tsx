@@ -52,7 +52,11 @@ export default function FittingDetails() {
     const interval = setInterval(async () => {
       // Trigger server-side poll to check FASHN + download results
       await supabase.functions.invoke("poll-tryon", {
-        body: { fitting_id: id, salon_id: fitting.salon_id, demo_pin: sessionStorage.getItem("demo_pin") },
+        body: {
+          fitting_id: id,
+          salon_id: fitting.salon_id,
+          demo_pin: sessionStorage.getItem("demo_pin"),
+        },
       });
       // Re-fetch from DB
       const f = await fetchDetails();
@@ -174,7 +178,8 @@ export default function FittingDetails() {
           <div className="text-6xl text-danger">⚠️</div>
           <h2 className="text-[22px] font-bold text-danger">Generation Failed</h2>
           <p className="text-sm text-text-secondary leading-relaxed max-w-[270px]">
-            {fitting.error_message || "We could not generate this fitting. Please contact us by email."}
+            {fitting.error_message ||
+              "We could not generate this fitting. Please contact us by email."}
           </p>
           <a
             href="mailto:support@ibride.online"
@@ -219,8 +224,8 @@ export default function FittingDetails() {
         {isPartialFailure && failedImages.length > 0 && (
           <div className="bg-[#fff8e7] border border-[#f5c842] rounded-xl p-3.5 text-[13px] text-[#7a5c00] mb-3 flex items-start gap-2 leading-relaxed">
             <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-            Some photos could not be generated. Please create another fitting
-            for the failed dresses.
+            Some photos could not be generated. Please create another fitting for the failed
+            dresses.
           </div>
         )}
 
@@ -245,9 +250,7 @@ export default function FittingDetails() {
             </div>
             <div className="flex p-2.5 gap-2">
               <button
-                onClick={() =>
-                  downloadImage(getImageUrl(img.id), i)
-                }
+                onClick={() => downloadImage(getImageUrl(img.id), i)}
                 className="flex-1 h-9 border-[1.5px] border-border rounded-lg bg-transparent text-[13px] font-medium text-text-secondary flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Download size={13} /> Download

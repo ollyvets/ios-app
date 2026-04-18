@@ -43,9 +43,7 @@ export default function SettingsPage() {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="text-[13px] text-text-secondary mt-2">
-                Try-ons left: {remaining}
-              </p>
+              <p className="text-[13px] text-text-secondary mt-2">Try-ons left: {remaining}</p>
             </>
           )}
         </div>
@@ -59,9 +57,7 @@ export default function SettingsPage() {
             onClick={() => setLogoutModal(true)}
             className="w-full flex items-center px-4 py-3.5 cursor-pointer bg-transparent border-none"
           >
-            <span className="flex-1 text-[15px] text-danger text-left">
-              Log Out
-            </span>
+            <span className="flex-1 text-[15px] text-danger text-left">Log Out</span>
           </button>
         </div>
 
@@ -71,9 +67,7 @@ export default function SettingsPage() {
         </p>
         <div className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] overflow-hidden mb-1">
           <div className="flex items-center px-4 py-3.5 gap-3">
-            <span className="flex-1 text-[15px] text-text-primary">
-              Email Support
-            </span>
+            <span className="flex-1 text-[15px] text-text-primary">Email Support</span>
             <a
               href="mailto:support@ibride.online"
               className="text-[13px] text-accent font-semibold no-underline"
@@ -83,9 +77,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <p className="text-xs text-text-tertiary text-center mt-6 pb-2">
-          Version 1.0.0 MVP
-        </p>
+        <p className="text-xs text-text-tertiary text-center mt-6 pb-2">Version 1.0.0 MVP</p>
       </div>
 
       <Modal

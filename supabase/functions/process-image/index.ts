@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+import { FASHN_MOCK, fashnRun, fashnStatus } from "../_shared/fashn.ts";
 
 const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -33,7 +34,15 @@ Deno.serve(async (req) => {
     return json({ error: "Invalid JSON body" }, 400, origin);
   }
 
-  const { fitting_image_id, fitting_id, dress_id, garment_url, bride_photo_url, salon_id, demo_pin } = body;
+  const {
+    fitting_image_id,
+    fitting_id,
+    dress_id,
+    garment_url,
+    bride_photo_url,
+    salon_id,
+    demo_pin,
+  } = body;
 
   if (!fitting_image_id || !fitting_id || !garment_url || !bride_photo_url || !salon_id) {
     return json({ error: "Missing required fields" }, 400, origin);
@@ -58,55 +67,31 @@ Deno.serve(async (req) => {
   let errorMsg: string | null = null;
 
   try {
-    // 1. Submit job to FASHN
-    const runResp = await fetch("https://api.fashn.ai/v1/run", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${FASHN_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model_name: "tryon-max",
-        inputs: {
-          model_image: bride_photo_url,
-          product_image: garment_url,
-          resolution: "1k",
-          generation_mode: "balanced",
-          output_format: "png",
-        },
-      }),
+    // 1. Submit job to FASHN (or mock)
+    const run = await fashnRun({
+      garmentUrl: garment_url,
+      brideUrl: bride_photo_url,
+      apiKey: FASHN_API_KEY,
     });
-
-    if (!runResp.ok) {
-      const errText = await runResp.text();
-      throw new Error(`FASHN API error ${runResp.status}: ${errText}`);
-    }
-
-    const runData = await runResp.json();
-    if (!runData.id) throw new Error("No job ID from FASHN");
 
     // 2. Poll for completion
     let resultUrl: string | null = null;
     for (let i = 0; i < MAX_POLL_ITERATIONS; i++) {
-      await sleep(POLL_INTERVAL_MS);
+      // Mock mode short-circuits: first poll returns completed.
+      if (!FASHN_MOCK) await sleep(POLL_INTERVAL_MS);
 
-      const statusResp = await fetch(
-        `https://api.fashn.ai/v1/status/${runData.id}`,
-        { headers: { Authorization: `Bearer ${FASHN_API_KEY}` } },
-      );
+      const status = await fashnStatus(run.id, FASHN_API_KEY, bride_photo_url);
 
-      if (statusResp.status === 429) {
+      if (status.status === "rate_limited") {
         await sleep(5000);
         continue;
       }
-
-      const statusData = await statusResp.json();
-      if (statusData.status === "completed" && statusData.output?.[0]) {
-        resultUrl = statusData.output[0];
+      if (status.status === "completed") {
+        resultUrl = status.outputUrl;
         break;
       }
-      if (statusData.status === "failed") {
-        throw new Error(`FASHN generation failed: ${statusData.error || "unknown reason"}`);
+      if (status.status === "failed") {
+        throw new Error(`FASHN generation failed: ${status.error}`);
       }
     }
 
@@ -149,7 +134,7 @@ async function finalize(
   serviceClient: any,
   fittingId: string,
   salonId: string,
-  demoPin: string | null,
+  demoPin: string | null
 ) {
   // Check if any siblings are still processing
   const { data: siblings } = await serviceClient
@@ -163,7 +148,9 @@ async function finalize(
   if (stillProcessing) return; // not the last writer
 
   // All done — compute final status
-  const completedCount = siblings.filter((s: { status: string }) => s.status === "completed").length;
+  const completedCount = siblings.filter(
+    (s: { status: string }) => s.status === "completed"
+  ).length;
   const failedCount = siblings.filter((s: { status: string }) => s.status === "failed").length;
 
   let fittingStatus: string;

@@ -21,9 +21,7 @@ export function Modal({ open, onClose, title, children, actions }: ModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="text-lg font-bold text-text-primary mb-2.5">{title}</h3>
-        <div className="text-sm text-text-secondary leading-relaxed mb-5">
-          {children}
-        </div>
+        <div className="text-sm text-text-secondary leading-relaxed mb-5">{children}</div>
         {actions && <div className="flex gap-2.5">{actions}</div>}
       </div>
     </div>

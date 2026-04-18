@@ -28,14 +28,9 @@ export function BottomNav() {
             {active && (
               <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-6 h-[3px] bg-accent rounded-b-[3px]" />
             )}
-            <tab.icon
-              size={22}
-              className={active ? "text-accent" : "text-text-tertiary"}
-            />
+            <tab.icon size={22} className={active ? "text-accent" : "text-text-tertiary"} />
             <span
-              className={`text-[10px] font-medium ${
-                active ? "text-accent" : "text-text-tertiary"
-              }`}
+              className={`text-[10px] font-medium ${active ? "text-accent" : "text-text-tertiary"}`}
             >
               {tab.label}
             </span>

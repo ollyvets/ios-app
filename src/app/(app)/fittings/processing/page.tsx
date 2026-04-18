@@ -30,10 +30,9 @@ export default function ProcessingPage() {
 
     (async () => {
       // 1. Create fitting + records (~3s)
-      const { data, error: fnError } = await supabase.functions.invoke(
-        "generate-fitting",
-        { body: params }
-      );
+      const { data, error: fnError } = await supabase.functions.invoke("generate-fitting", {
+        body: params,
+      });
 
       if (fnError) {
         setError(fnError.message || "Network error. Please try again.");
@@ -53,19 +52,20 @@ export default function ProcessingPage() {
 
       // 2. Submit FASHN jobs in parallel (~3s each) — wait for all to complete
       if (data.images && Array.isArray(data.images)) {
-        const submitPromises = data.images.map((img: { fitting_image_id: string; dress_id: string; garment_url: string }) =>
-          supabase.functions
-            .invoke("submit-tryon", {
-              body: {
-                fitting_image_id: img.fitting_image_id,
-                fitting_id: fittingId,
-                garment_url: img.garment_url,
-                bride_photo_url: data.bride_photo_url,
-              },
-            })
-            .catch((err: unknown) => {
-              console.error(`submit-tryon failed for ${img.dress_id}:`, err);
-            })
+        const submitPromises = data.images.map(
+          (img: { fitting_image_id: string; dress_id: string; garment_url: string }) =>
+            supabase.functions
+              .invoke("submit-tryon", {
+                body: {
+                  fitting_image_id: img.fitting_image_id,
+                  fitting_id: fittingId,
+                  garment_url: img.garment_url,
+                  bride_photo_url: data.bride_photo_url,
+                },
+              })
+              .catch((err: unknown) => {
+                console.error(`submit-tryon failed for ${img.dress_id}:`, err);
+              })
         );
         await Promise.allSettled(submitPromises);
       }
@@ -78,10 +78,9 @@ export default function ProcessingPage() {
       // 4. Poll via poll-tryon until all done
       const startTime = Date.now();
       while (Date.now() - startTime < MAX_POLL_TIME) {
-        const { data: pollData, error: pollError } = await supabase.functions.invoke(
-          "poll-tryon",
-          { body: { fitting_id: fittingId, salon_id: salonId, demo_pin: demoPin } }
-        );
+        const { data: pollData, error: pollError } = await supabase.functions.invoke("poll-tryon", {
+          body: { fitting_id: fittingId, salon_id: salonId, demo_pin: demoPin },
+        });
 
         if (!pollError && pollData) {
           setProgress({ completed: pollData.completed, failed: pollData.failed, total });
@@ -105,17 +104,15 @@ export default function ProcessingPage() {
 
   return (
     <div className="h-full flex flex-col items-center justify-center text-center px-8">
-      <div className={`w-40 h-40 bg-accent-light rounded-full flex items-center justify-center text-7xl mx-auto mb-7${!error ? " animate-pulse-glow" : ""}`}>
+      <div
+        className={`w-40 h-40 bg-accent-light rounded-full flex items-center justify-center text-7xl mx-auto mb-7${!error ? " animate-pulse-glow" : ""}`}
+      >
         ✨
       </div>
       {error ? (
         <>
-          <h2 className="text-[22px] font-bold text-text-primary mb-2.5">
-            Something went wrong
-          </h2>
-          <p className="text-[15px] text-text-secondary mb-7 leading-relaxed">
-            {error}
-          </p>
+          <h2 className="text-[22px] font-bold text-text-primary mb-2.5">Something went wrong</h2>
+          <p className="text-[15px] text-text-secondary mb-7 leading-relaxed">{error}</p>
           <p className="text-[13px] text-text-tertiary leading-relaxed mb-4">
             <a
               href="mailto:support@ibride.online"

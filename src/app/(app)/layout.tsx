@@ -27,9 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="h-full flex flex-col bg-bg">
-      <div className="flex-1 overflow-hidden flex flex-col pb-[var(--nav-h)]">
-        {children}
-      </div>
+      <div className="flex-1 overflow-hidden flex flex-col pb-[var(--nav-h)]">{children}</div>
       <BottomNav />
     </div>
   );

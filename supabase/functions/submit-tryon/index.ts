@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+import { fashnRun } from "../_shared/fashn.ts";
 
 const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -44,41 +45,23 @@ Deno.serve(async (req) => {
       return json({ error: "Image already processed" }, 200, origin);
     }
 
-    // Submit job to FASHN
-    const runResp = await fetch("https://api.fashn.ai/v1/run", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${FASHN_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model_name: "tryon-max",
-        inputs: {
-          model_image: bride_photo_url,
-          product_image: garment_url,
-          resolution: "1k",
-          generation_mode: "balanced",
-          output_format: "png",
-        },
-      }),
-    });
-
-    if (!runResp.ok) {
-      const errText = await runResp.text();
-      const errorMsg = `FASHN API error ${runResp.status}: ${errText}`;
+    // Submit job to FASHN (or mock)
+    let runData: { id: string };
+    try {
+      runData = await fashnRun({
+        garmentUrl: garment_url,
+        brideUrl: bride_photo_url,
+        apiKey: FASHN_API_KEY,
+      });
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
       await serviceClient
         .from("fitting_images")
-        .update({ status: "failed", error_message: errorMsg, completed_at: new Date().toISOString() })
-        .eq("id", fitting_image_id);
-      return json({ error: errorMsg }, 200, origin);
-    }
-
-    const runData = await runResp.json();
-    if (!runData.id) {
-      const errorMsg = "No job ID returned from FASHN";
-      await serviceClient
-        .from("fitting_images")
-        .update({ status: "failed", error_message: errorMsg, completed_at: new Date().toISOString() })
+        .update({
+          status: "failed",
+          error_message: errorMsg,
+          completed_at: new Date().toISOString(),
+        })
         .eq("id", fitting_image_id);
       return json({ error: errorMsg }, 200, origin);
     }

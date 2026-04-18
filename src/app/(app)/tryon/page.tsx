@@ -26,9 +26,7 @@ export default function TryOnPage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const salonId = user?.id;
-  const remaining = profile
-    ? profile.tryons_limit - profile.tryons_used
-    : 999;
+  const remaining = profile ? profile.tryons_limit - profile.tryons_used : 999;
 
   const fetchDresses = useCallback(async () => {
     if (!salonId && !isDemo) return;
@@ -148,18 +146,13 @@ export default function TryOnPage() {
             <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed">
               You need at least one dress in your catalog before creating a fitting.
             </p>
-            <Button
-              className="!w-auto px-6"
-              onClick={() => router.push("/catalog")}
-            >
+            <Button className="!w-auto px-6" onClick={() => router.push("/catalog")}>
               Go to Catalog
             </Button>
           </div>
         ) : (
           <>
-            <p className="text-sm font-semibold text-text-primary mb-2.5">
-              Select dresses
-            </p>
+            <p className="text-sm font-semibold text-text-primary mb-2.5">Select dresses</p>
             <div className="grid grid-cols-3 gap-2 mb-2">
               {dresses.map((dress) => {
                 const isSelected = selected.has(dress.id);
@@ -197,9 +190,7 @@ export default function TryOnPage() {
 
             <div className="h-px bg-border my-5" />
 
-            <p className="text-sm font-semibold text-text-primary mb-2.5">
-              Bride photo
-            </p>
+            <p className="text-sm font-semibold text-text-primary mb-2.5">Bride photo</p>
 
             {bridePreview ? (
               <div className="flex items-center gap-2 px-3.5 py-3 bg-[#edf7f1] rounded-[var(--radius-btn)] text-sm text-success font-medium mb-1">
@@ -253,8 +244,8 @@ export default function TryOnPage() {
         }
       >
         <p>
-          You do not have enough try-ons for all selected dresses. Please
-          unselect some dresses to continue.
+          You do not have enough try-ons for all selected dresses. Please unselect some dresses to
+          continue.
         </p>
         <p className="mt-3">
           <a href="mailto:support@ibride.online" className="text-accent font-semibold no-underline">
@@ -268,13 +259,9 @@ export default function TryOnPage() {
         open={noCreditsModal}
         onClose={() => setNoCreditsModal(false)}
         title="No Try-Ons Left"
-        actions={
-          <Button onClick={() => setNoCreditsModal(false)}>OK</Button>
-        }
+        actions={<Button onClick={() => setNoCreditsModal(false)}>OK</Button>}
       >
-        <p>
-          You have no try-ons left. Please contact us by email to get more.
-        </p>
+        <p>You have no try-ons left. Please contact us by email to get more.</p>
         <p className="mt-3">
           <a href="mailto:support@ibride.online" className="text-accent font-semibold no-underline">
             support@ibride.online

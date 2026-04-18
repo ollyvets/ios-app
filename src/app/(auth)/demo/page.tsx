@@ -51,9 +51,7 @@ export default function DemoPinPage() {
           />
         </div>
 
-        {error && (
-          <p className="text-[13px] text-danger mt-2.5 text-center">{error}</p>
-        )}
+        {error && <p className="text-[13px] text-danger mt-2.5 text-center">{error}</p>}
 
         <Button type="submit" loading={loading} className="mt-5">
           Enter

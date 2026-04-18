@@ -39,17 +39,14 @@ Deno.serve(async (req) => {
     }
 
     // Find pending images that have a FASHN job ID
-    const pending = allImages.filter(
-      (img) => img.status === "processing" && img.fashn_job_id,
-    );
+    const pending = allImages.filter((img) => img.status === "processing" && img.fashn_job_id);
 
     // Check each pending image's FASHN status
     for (const img of pending) {
       try {
-        const statusResp = await fetch(
-          `https://api.fashn.ai/v1/status/${img.fashn_job_id}`,
-          { headers: { Authorization: `Bearer ${FASHN_API_KEY}` } },
-        );
+        const statusResp = await fetch(`https://api.fashn.ai/v1/status/${img.fashn_job_id}`, {
+          headers: { Authorization: `Bearer ${FASHN_API_KEY}` },
+        });
 
         if (statusResp.status === 429) {
           // Rate limited — skip this image, try next poll
@@ -72,7 +69,11 @@ Deno.serve(async (req) => {
           if (uploadErr) {
             await serviceClient
               .from("fitting_images")
-              .update({ status: "failed", error_message: `Storage upload failed: ${uploadErr.message}`, completed_at: now })
+              .update({
+                status: "failed",
+                error_message: `Storage upload failed: ${uploadErr.message}`,
+                completed_at: now,
+              })
               .eq("id", img.id);
           } else {
             await serviceClient
@@ -84,7 +85,11 @@ Deno.serve(async (req) => {
           const errorMsg = `FASHN generation failed: ${statusData.error || "unknown reason"}`;
           await serviceClient
             .from("fitting_images")
-            .update({ status: "failed", error_message: errorMsg, completed_at: new Date().toISOString() })
+            .update({
+              status: "failed",
+              error_message: errorMsg,
+              completed_at: new Date().toISOString(),
+            })
             .eq("id", img.id);
         }
         // If still processing — do nothing, next poll will check again
@@ -176,12 +181,16 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({
-      status: fittingStatus,
-      completed: counts.completed,
-      failed: counts.failed,
-      processing: counts.processing,
-    }, 200, origin);
+    return json(
+      {
+        status: fittingStatus,
+        completed: counts.completed,
+        failed: counts.failed,
+        processing: counts.processing,
+      },
+      200,
+      origin
+    );
   } catch (err) {
     console.error("poll-tryon error:", err);
     return json({ error: "Internal server error" }, 200, getAllowedOrigin(req));

@@ -20,9 +20,7 @@ export function TopBar({ title, backLabel, onBack, subtitle, action }: TopBarPro
           >
             ‹ {backLabel}
           </button>
-          {subtitle && (
-            <span className="text-[13px] text-text-secondary">{subtitle}</span>
-          )}
+          {subtitle && <span className="text-[13px] text-text-secondary">{subtitle}</span>}
         </>
       ) : (
         <span className="text-xl font-bold text-text-primary flex-1">{title}</span>

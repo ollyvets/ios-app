@@ -36,9 +36,7 @@ export default function HomePage() {
   const router = useRouter();
   const { profile, isDemo } = useAuth();
 
-  const remaining = profile
-    ? profile.tryons_limit - profile.tryons_used
-    : null;
+  const remaining = profile ? profile.tryons_limit - profile.tryons_used : null;
 
   return (
     <>
@@ -54,12 +52,8 @@ export default function HomePage() {
               {card.emoji}
             </div>
             <div>
-              <div className="text-base font-semibold text-text-primary">
-                {card.title}
-              </div>
-              <div className="text-[13px] text-text-secondary mt-0.5">
-                {card.sub}
-              </div>
+              <div className="text-base font-semibold text-text-primary">{card.title}</div>
+              <div className="text-[13px] text-text-secondary mt-0.5">{card.sub}</div>
             </div>
             <div className="ml-auto text-base text-text-tertiary">›</div>
           </button>
