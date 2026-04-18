@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+import { createServiceClient, createUserClient } from "../_shared/supabase-client.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -13,7 +13,7 @@ interface RequestBody {
   demo_pin: string | null;
 }
 
-Deno.serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   const origin = getAllowedOrigin(req);
 
   if (req.method === "OPTIONS") {
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     }
 
     // 2. Auth: salon session or demo PIN
-    const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const serviceClient = createServiceClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     let salonId: string;
 
     if (demo_pin) {
@@ -66,9 +66,7 @@ Deno.serve(async (req) => {
         return json({ error: "Missing auth token" }, 200, origin);
       }
       const jwt = authHeader.slice(7);
-      const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { Authorization: `Bearer ${jwt}` } },
-      });
+      const userClient = createUserClient(SUPABASE_URL, SUPABASE_ANON_KEY, jwt);
 
       const {
         data: { user },
@@ -201,7 +199,9 @@ Deno.serve(async (req) => {
     console.error("generate-fitting error:", err);
     return json({ error: "Internal server error" }, 200, getAllowedOrigin(req));
   }
-});
+};
+
+if (import.meta.main) Deno.serve(handler);
 
 function json(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {

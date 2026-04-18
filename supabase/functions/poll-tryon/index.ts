@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+import { createServiceClient } from "../_shared/supabase-client.ts";
 
 const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -11,7 +11,7 @@ interface RequestBody {
   demo_pin: string | null;
 }
 
-Deno.serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   const origin = getAllowedOrigin(req);
 
   if (req.method === "OPTIONS") {
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
       return json({ error: "Missing required fields" }, 200, origin);
     }
 
-    const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const serviceClient = createServiceClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     // Get all fitting_images for this fitting
     const { data: allImages, error: fetchErr } = await serviceClient
@@ -195,7 +195,9 @@ Deno.serve(async (req) => {
     console.error("poll-tryon error:", err);
     return json({ error: "Internal server error" }, 200, getAllowedOrigin(req));
   }
-});
+};
+
+if (import.meta.main) Deno.serve(handler);
 
 function json(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {

@@ -1,6 +1,6 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
 import { FASHN_MOCK, fashnRun, fashnStatus } from "../_shared/fashn.ts";
+import { createServiceClient } from "../_shared/supabase-client.ts";
 
 const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -18,14 +18,14 @@ interface RequestBody {
   demo_pin: string | null;
 }
 
-Deno.serve(async (req) => {
+export const handler = async (req: Request): Promise<Response> => {
   const origin = getAllowedOrigin(req);
 
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders(origin) });
   }
 
-  const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  const serviceClient = createServiceClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   let body: RequestBody;
   try {
@@ -127,7 +127,9 @@ Deno.serve(async (req) => {
   await finalize(serviceClient, fitting_id, salon_id, demo_pin);
 
   return json({ success: errorMsg === null, error: errorMsg }, errorMsg ? 200 : 200, origin);
-});
+};
+
+if (import.meta.main) Deno.serve(handler);
 
 async function finalize(
   // deno-lint-ignore no-explicit-any

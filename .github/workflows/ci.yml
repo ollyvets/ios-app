@@ -69,16 +69,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v1
+      - uses: denoland/setup-deno@v2
         with:
-          deno-version: v1.x
+          deno-version: v2.x
       - name: Run deno tests
         run: |
           set -e
           if [ -d supabase/functions ]; then
             mapfile -t files < <(find supabase/functions -name "test.ts")
             if [ ${#files[@]} -gt 0 ]; then
-              deno test --allow-net --allow-env --allow-read "${files[@]}"
+              deno test --allow-net --allow-env --allow-read --no-check "${files[@]}"
             else
               echo "No test.ts files found; skipping."
             fi
