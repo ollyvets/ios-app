@@ -137,6 +137,7 @@ All agents honor a `# override: <reason>` marker in the commit message or PR bod
 | Situation                                          | Use                                                                                                        |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | One-line typo in a label, no logic changes         | Still `/ship` — CI is cheap, AI reviewers are free, consistency matters.                                   |
+| Bug or regression, known reproduction steps        | `/bug "<desc>"` — captures env + repro, writes a failing regression test first, then fix + `/ship`.        |
 | Prod is down, paying salon can't log in            | `/hotfix "<desc>"` — skips preview smoke-test, keeps reviewers + tests. Requires explicit `YES` to deploy. |
 | Research, spikes, throwaway branches               | Don't `/ship` — just experiment. Delete the branch when done.                                              |
 | Changes to `.claude/`, `docs/`, `PROGRESS.md` only | Normal `/ship`; the pipeline no-ops on Edge Function + migration reviewers when those files are untouched. |
