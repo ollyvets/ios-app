@@ -206,6 +206,7 @@ export default function CatalogPage() {
         multiple
         onChange={handleFiles}
         className="hidden"
+        data-testid="catalog-file-input"
       />
 
       <div className="flex-1 overflow-y-auto scrollbar-hide p-4">

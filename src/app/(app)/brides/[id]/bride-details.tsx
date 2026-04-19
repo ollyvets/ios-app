@@ -236,6 +236,24 @@ export default function BrideDetails() {
     await fetchPhotos();
   };
 
+  const canTryon = photos.length > 0 && !!selectedPhotoId;
+
+  const handleStartTryon = () => {
+    if (!bride || !selectedPhotoId) return;
+    const photo = photos.find((p) => p.id === selectedPhotoId);
+    if (!photo) return;
+    sessionStorage.setItem(
+      "pending_tryon",
+      JSON.stringify({
+        bride_id: bride.id,
+        bride_name: bride.name,
+        bride_photo_id: photo.id,
+        bride_photo_path: photo.image_path,
+      })
+    );
+    router.push("/tryon");
+  };
+
   if (loading) {
     return (
       <>
@@ -290,7 +308,14 @@ export default function BrideDetails() {
         }
       />
 
-      <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} className="hidden" />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFile}
+        className="hidden"
+        data-testid="bride-photo-input"
+      />
 
       <div className="flex-1 overflow-y-auto scrollbar-hide p-4">
         <h1 className="text-xl font-bold text-text-primary mb-1">{bride.name}</h1>
@@ -345,6 +370,12 @@ export default function BrideDetails() {
         )}
 
         {uploadError && <p className="text-[12px] text-danger mt-2">{uploadError}</p>}
+
+        <div className="mt-6">
+          <Button onClick={handleStartTryon} disabled={!canTryon} data-testid="start-tryon">
+            Try on dresses
+          </Button>
+        </div>
       </div>
 
       <Modal

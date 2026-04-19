@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-const POLL_INTERVAL = 5000;
-const INITIAL_DELAY = 5000;
+const POLL_INTERVAL = 2000;
 const MAX_POLL_TIME = 300_000; // 5 minutes
 
 export default function ProcessingPage() {
@@ -72,10 +71,9 @@ export default function ProcessingPage() {
 
       setPhase("generating");
 
-      // 3. Wait for FASHN to start processing
-      await sleep(INITIAL_DELAY);
-
-      // 4. Poll via poll-tryon until all done
+      // 3. Poll via poll-tryon until all done. No initial sleep — in mock
+      // mode the first poll completes, and in real FASHN the extra call
+      // returns "processing" in <200ms and costs nothing.
       const startTime = Date.now();
       while (Date.now() - startTime < MAX_POLL_TIME) {
         const { data: pollData, error: pollError } = await supabase.functions.invoke("poll-tryon", {

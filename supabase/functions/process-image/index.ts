@@ -80,7 +80,7 @@ export const handler = async (req: Request): Promise<Response> => {
       // Mock mode short-circuits: first poll returns completed.
       if (!FASHN_MOCK) await sleep(POLL_INTERVAL_MS);
 
-      const status = await fashnStatus(run.id, FASHN_API_KEY, bride_photo_url);
+      const status = await fashnStatus(run.id, FASHN_API_KEY, bride_photo_url, garment_url);
 
       if (status.status === "rate_limited") {
         await sleep(5000);

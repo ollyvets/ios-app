@@ -1,9 +1,11 @@
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+import { fashnStatus } from "../_shared/fashn.ts";
 import { createServiceClient } from "../_shared/supabase-client.ts";
 
 const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
+const SIGNED_URL_EXPIRY = 600;
 
 interface RequestBody {
   fitting_id: string;
@@ -41,23 +43,56 @@ export const handler = async (req: Request): Promise<Response> => {
     // Find pending images that have a FASHN job ID
     const pending = allImages.filter((img) => img.status === "processing" && img.fashn_job_id);
 
+    // fashnStatus's mock branch composites the dress thumbnail into the
+    // bride photo to synthesize a visibly-distinct result per look. Fetch
+    // both the bride signed URL (once) and the dress signed URLs (per
+    // unique dress in this poll batch) so each iteration has what it needs.
+    let bridePhotoUrlForMock = "";
+    const dressUrlByDressId = new Map<string, string>();
+    if (pending.length > 0) {
+      const { data: fittingRow } = await serviceClient
+        .from("fittings")
+        .select("bride_photo_path")
+        .eq("id", fitting_id)
+        .single();
+      if (fittingRow?.bride_photo_path) {
+        const { data: signed } = await serviceClient.storage
+          .from("bride-photos")
+          .createSignedUrl(fittingRow.bride_photo_path, SIGNED_URL_EXPIRY);
+        if (signed?.signedUrl) bridePhotoUrlForMock = signed.signedUrl;
+      }
+
+      const uniqueDressIds = Array.from(new Set(pending.map((i) => i.dress_id)));
+      const { data: dressRows } = await serviceClient
+        .from("dresses")
+        .select("id, image_path")
+        .in("id", uniqueDressIds);
+      for (const d of dressRows || []) {
+        const { data: signed } = await serviceClient.storage
+          .from("dresses")
+          .createSignedUrl(d.image_path, SIGNED_URL_EXPIRY);
+        if (signed?.signedUrl) dressUrlByDressId.set(d.id, signed.signedUrl);
+      }
+    }
+
     // Check each pending image's FASHN status
     for (const img of pending) {
       try {
-        const statusResp = await fetch(`https://api.fashn.ai/v1/status/${img.fashn_job_id}`, {
-          headers: { Authorization: `Bearer ${FASHN_API_KEY}` },
-        });
+        const status = await fashnStatus(
+          img.fashn_job_id,
+          FASHN_API_KEY,
+          bridePhotoUrlForMock,
+          dressUrlByDressId.get(img.dress_id)
+        );
 
-        if (statusResp.status === 429) {
-          // Rate limited — skip this image, try next poll
+        if (status.status === "rate_limited") {
+          // Skip this image, try next poll
           continue;
         }
 
-        const statusData = await statusResp.json();
-
-        if (statusData.status === "completed" && statusData.output?.[0]) {
+        if (status.status === "completed") {
           // Download result and upload to storage
-          const imageResp = await fetch(statusData.output[0]);
+          const imageResp = await fetch(status.outputUrl);
           const imageBuffer = await imageResp.arrayBuffer();
           const storagePath = `${salon_id}/${fitting_id}/${img.dress_id}-${crypto.randomUUID()}.png`;
 
@@ -81,8 +116,8 @@ export const handler = async (req: Request): Promise<Response> => {
               .update({ status: "completed", generated_image_path: storagePath, completed_at: now })
               .eq("id", img.id);
           }
-        } else if (statusData.status === "failed") {
-          const errorMsg = `FASHN generation failed: ${statusData.error || "unknown reason"}`;
+        } else if (status.status === "failed") {
+          const errorMsg = `FASHN generation failed: ${status.error}`;
           await serviceClient
             .from("fitting_images")
             .update({

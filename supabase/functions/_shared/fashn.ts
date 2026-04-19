@@ -1,11 +1,15 @@
 // FASHN API wrapper with a mock mode for staging / CI.
 //
 // When FASHN_MOCK env var is "1" (set in staging + CI only), we skip the real
-// FASHN run+poll loop and return the input bride photo as the synthetic result.
-// This keeps the full Edge Function pipeline exercised end-to-end (storage upload,
-// DB status updates, CAS finalize) without burning real FASHN credits per test run.
+// FASHN run+poll loop and synthesize a result:
+// - With a dress URL: composite the dress thumb into the lower-right of the
+//   bride photo (so each look in a fitting is visibly tied to its dress).
+// - Without a dress URL: echo the bride photo unchanged (backwards-compat
+//   for older tests and callers that don't have the dress URL handy).
 //
 // Prod has FASHN_MOCK unset, so real FASHN is always called.
+
+import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 
 export const FASHN_MOCK = Deno.env.get("FASHN_MOCK") === "1";
 
@@ -58,11 +62,20 @@ export type FashnStatus =
 export async function fashnStatus(
   jobId: string,
   apiKey: string,
-  brideUrlForMock: string
+  brideUrlForMock: string,
+  dressUrlForMock?: string
 ): Promise<FashnStatus> {
   if (FASHN_MOCK) {
-    // Echo the bride photo as the "generated" image. Frontend displays it as a result,
-    // which exercises the full display pipeline (signed URLs, image rendering, etc).
+    if (dressUrlForMock) {
+      try {
+        const composited = await fashnMockComposite(brideUrlForMock, dressUrlForMock);
+        return { status: "completed", outputUrl: composited };
+      } catch (err) {
+        // Safe fallback: if image decoding or imagescript fails for any reason,
+        // still return something so the pipeline completes. Staging only.
+        console.warn("fashnMockComposite failed, echoing bride photo:", err);
+      }
+    }
     return { status: "completed", outputUrl: brideUrlForMock };
   }
 
@@ -80,4 +93,31 @@ export async function fashnStatus(
     return { status: "failed", error: data.error || "unknown reason" };
   }
   return { status: "processing" };
+}
+
+// Composite a dress thumbnail into the lower-right corner of the bride photo
+// and return a data: URI. Used only in FASHN_MOCK mode so downstream callers
+// (poll-tryon / process-image) can fetch + upload the bytes through the same
+// path they use for real FASHN output URLs.
+async function fashnMockComposite(brideUrl: string, dressUrl: string): Promise<string> {
+  // Lazy-load imagescript — only paid when the mock branch actually runs.
+  const { Image } = await import("https://deno.land/x/imagescript@1.2.17/mod.ts");
+
+  const [brideBuf, dressBuf] = await Promise.all([
+    fetch(brideUrl).then((r) => r.arrayBuffer()),
+    fetch(dressUrl).then((r) => r.arrayBuffer()),
+  ]);
+
+  const bride = await Image.decode(new Uint8Array(brideBuf));
+  const dress = await Image.decode(new Uint8Array(dressBuf));
+
+  const targetW = Math.max(1, Math.floor(bride.width * 0.25));
+  const targetH = Math.max(1, Math.floor((dress.height * targetW) / dress.width));
+  dress.resize(targetW, targetH);
+
+  const margin = Math.max(8, Math.floor(bride.width * 0.02));
+  bride.composite(dress, bride.width - targetW - margin, bride.height - targetH - margin);
+
+  const out = await bride.encode();
+  return `data:image/png;base64,${encodeBase64(out)}`;
 }
