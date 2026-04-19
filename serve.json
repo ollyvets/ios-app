@@ -1,9 +1,9 @@
 {
   "rewrites": [
-    { "source": "/fittings/:id", "destination": "/fittings/_/index.html" },
-    { "source": "/fittings/:id/", "destination": "/fittings/_/index.html" },
-    { "source": "/brides/:id", "destination": "/brides/_/index.html" },
-    { "source": "/brides/:id/", "destination": "/brides/_/index.html" }
+    { "source": "/fittings/:id([0-9a-f-]+)", "destination": "/fittings/_/index.html" },
+    { "source": "/fittings/:id([0-9a-f-]+)/", "destination": "/fittings/_/index.html" },
+    { "source": "/brides/:id([0-9a-f-]+)", "destination": "/brides/_/index.html" },
+    { "source": "/brides/:id([0-9a-f-]+)/", "destination": "/brides/_/index.html" }
   ],
   "trailingSlash": true
 }
