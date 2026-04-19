@@ -51,6 +51,15 @@ Creates:
 
 You review and approve via `ExitPlanMode`. If the plan is off, iterate — this is the cheapest stage to change direction.
 
+## Stage 2.5 — Wireframes (UI-visible features only)
+
+For features that change or add user-visible screens, build static-HTML wireframes before writing any real code. Skip this stage for backend-only changes (schema, edge functions, CI, docs).
+
+- Output lives at `docs/wireframes/<feature>/index.html`.
+- One self-contained HTML file, no build step, project design tokens inlined from `src/app/globals.css`.
+- Cover every new or changed screen plus before/after states where helpful (empty, populated, cap-reached, nav diff).
+- Stanislav opens the file in a browser and approves the layouts verbally before Slice 1 starts. Iterate on the HTML — it's cheap. The wireframe file stays in the repo as a spec artifact.
+
 ## Stage 3 — Implement
 
 - Write code in thin vertical slices (UI + Supabase + Edge Function + migrations) rather than horizontal layers.

@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wireframes — Brides feature</title>
+    <style>
+      :root {
+        --bg: #faf9f7;
+        --surface: #ffffff;
+        --accent: #c9847f;
+        --accent-light: #f0e0de;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b6b6b;
+        --text-tertiary: #a0a0a0;
+        --danger: #d94f4f;
+        --border: #e8e4e0;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+        --radius-card: 16px;
+        --radius-btn: 12px;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ece9e4;
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 8px;
+      }
+      .lead {
+        color: var(--text-secondary);
+        margin: 0 0 32px;
+        max-width: 720px;
+        line-height: 1.5;
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .legend .new::before {
+        background: var(--accent);
+      }
+      .legend .changed::before {
+        background: #d9a84f;
+      }
+      .legend .existing::before {
+        background: #c8c8c8;
+      }
+      .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-secondary);
+        margin: 40px 0 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 32px;
+      }
+      .screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .screen-label {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 4px;
+        text-align: center;
+      }
+      .screen-note {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+        text-align: center;
+        max-width: 320px;
+      }
+      .phone {
+        width: 320px;
+        height: 640px;
+        background: var(--bg);
+        border-radius: 36px;
+        border: 10px solid #1a1a1a;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .notch {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100px;
+        height: 22px;
+        background: #1a1a1a;
+        border-radius: 0 0 14px 14px;
+      }
+      .topbar {
+        height: 56px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        padding-top: 24px;
+        box-sizing: content-box;
+      }
+      .topbar .title {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .topbar .back {
+        color: var(--accent);
+        font-size: 22px;
+        line-height: 1;
+      }
+      .topbar .icon-btn {
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-primary);
+        font-size: 18px;
+        cursor: pointer;
+      }
+      .topbar .plus {
+        color: var(--accent);
+        font-size: 26px;
+      }
+      .body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+      }
+      .filter {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-btn);
+        padding: 10px 14px;
+        font-size: 14px;
+        color: var(--text-tertiary);
+        margin-bottom: 12px;
+      }
+      .bride-row {
+        background: var(--surface);
+        border-radius: var(--radius-card);
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow-card);
+      }
+      .bride-thumb {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--accent-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .bride-info .name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .bride-info .contact {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+      .bride-header .contact {
+        font-size: 14px;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: var(--text-secondary);
+        text-align: center;
+        padding: 0 24px;
+      }
+      .empty-icon {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--accent-light);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        margin-bottom: 16px;
+      }
+      .empty-title {
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 6px;
+      }
+      .empty-sub {
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 20px;
+      }
+      .btn {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: var(--radius-btn);
+        padding: 12px 20px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      .btn-block {
+        width: 100%;
+        padding: 14px;
+      }
+      .btn[disabled] {
+        background: #d8d4d0;
+        color: var(--text-tertiary);
+        cursor: not-allowed;
+      }
+      .field {
+        margin-bottom: 14px;
+      }
+      .field label {
+        display: block;
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+      .field .input {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-btn);
+        padding: 12px 14px;
+        font-size: 15px;
+        box-sizing: border-box;
+      }
+      .field .optional {
+        color: var(--text-tertiary);
+        font-size: 11px;
+        margin-left: 6px;
+      }
+      .bride-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+      }
+      .bride-header .name {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .bride-header .actions {
+        display: flex;
+        gap: 6px;
+      }
+      .icon-pill {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: var(--text-primary);
+      }
+      .icon-pill.danger {
+        color: var(--danger);
+      }
+      .photos-label {
+        font-size: 12px;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin: 6px 0 10px;
+      }
+      .photos-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .photo-tile {
+        aspect-ratio: 3 / 4;
+        border-radius: 12px;
+        background: var(--accent-light);
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--accent);
+        font-size: 32px;
+        overflow: hidden;
+      }
+      .photo-tile.has-image {
+        background: linear-gradient(135deg, #e4c4c0 0%, #c9847f 100%);
+      }
+      .photo-tile.selected {
+        box-shadow: 0 0 0 3px var(--accent);
+      }
+      .photo-tile.disabled {
+        opacity: 0.35;
+        color: var(--text-tertiary);
+      }
+      .photo-tile .num {
+        position: absolute;
+        bottom: 6px;
+        right: 8px;
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+      .photo-tile .trash {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 22px;
+        height: 22px;
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+      }
+      .helper {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+      }
+      .helper.danger {
+        color: var(--danger);
+      }
+      .cta-wrap {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: calc(80px + 8px);
+      }
+      .nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 80px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 0 6px;
+      }
+      .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        color: var(--text-tertiary);
+      }
+      .nav-item.active {
+        color: var(--accent);
+      }
+      .nav-item .dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 4px;
+        background: currentColor;
+        opacity: 0.8;
+      }
+      .nav-item.changed .dot {
+        background: #d9a84f;
+        opacity: 1;
+      }
+      .nav-item.new .dot {
+        background: var(--accent);
+        opacity: 1;
+      }
+      .dress-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .dress-tile {
+        aspect-ratio: 3 / 4;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #f0e0de 0%, #d8c0be 100%);
+        position: relative;
+      }
+      .dress-tile.selected::after {
+        content: "✓";
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sub-context {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 10px;
+      }
+      .sub-context b {
+        color: var(--text-primary);
+      }
+      .nav-diff {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 320px;
+      }
+      .nav-diff-label {
+        font-size: 11px;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+      .nav-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 6px;
+        display: flex;
+        justify-content: space-around;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <h1>Wireframes — Brides feature</h1>
+      <p class="lead">
+        Introduces <b>Brides</b> as a first-class entity. Salons manage a list of brides (name +
+        optional phone + up to 3 photos each). The try-on flow moves inside the bride screen: pick
+        bride → pick one of her photos → pick dresses → generate.
+      </p>
+      <div class="legend">
+        <span class="new">New screen</span>
+        <span class="changed">Changed screen</span>
+        <span class="existing">Unchanged, for context</span>
+      </div>
+
+      <!-- ====================== SECTION 1 ====================== -->
+      <div class="section-title">1 · Brides list</div>
+      <div class="grid">
+        <!-- Empty state -->
+        <div class="screen">
+          <div class="screen-label">New · Brides list — empty state</div>
+          <div class="screen-note">Shown when a salon has no brides yet.</div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Brides</div>
+              <div class="icon-btn plus">+</div>
+            </div>
+            <div class="body">
+              <div class="empty">
+                <div class="empty-icon">♡</div>
+                <div class="empty-title">No brides yet</div>
+                <div class="empty-sub">Add your first bride to start creating try-ons for her.</div>
+                <button class="btn">Add bride</button>
+              </div>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Populated -->
+        <div class="screen">
+          <div class="screen-label">New · Brides list — populated</div>
+          <div class="screen-note">
+            Filter input (client-side). Tap row → bride detail. Tap + → new bride form.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Brides</div>
+              <div class="icon-btn plus">+</div>
+            </div>
+            <div class="body">
+              <div class="filter">Search by name…</div>
+              <div class="bride-row">
+                <div class="bride-thumb">AS</div>
+                <div class="bride-info">
+                  <div class="name">Anna Smith</div>
+                  <div class="contact">+1 555 234 0988</div>
+                </div>
+              </div>
+              <div class="bride-row">
+                <div class="bride-thumb">MK</div>
+                <div class="bride-info">
+                  <div class="name">Maria Kowalski</div>
+                  <div class="contact">+48 601 224 887</div>
+                </div>
+              </div>
+              <div class="bride-row">
+                <div class="bride-thumb">EL</div>
+                <div class="bride-info">
+                  <div class="name">Emma Lockhart</div>
+                  <div class="contact" style="color: var(--text-tertiary)">—</div>
+                </div>
+              </div>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- New form -->
+        <div class="screen">
+          <div class="screen-label">New · Add bride form</div>
+          <div class="screen-note">Name required, phone optional. Save → goes to bride detail.</div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="back">‹</div>
+              <div class="title">New bride</div>
+              <div class="icon-btn" style="width: 24px"></div>
+            </div>
+            <div class="body">
+              <div class="field">
+                <label>Name</label>
+                <div class="input">Anna Smith</div>
+              </div>
+              <div class="field">
+                <label>Phone <span class="optional">optional</span></label>
+                <div class="input" style="color: var(--text-tertiary)">+1 555 234 0988</div>
+              </div>
+              <button class="btn btn-block" style="margin-top: 8px">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================== SECTION 2 ====================== -->
+      <div class="section-title">2 · Bride detail (with inline try-on)</div>
+      <div class="grid">
+        <!-- 0 photos -->
+        <div class="screen">
+          <div class="screen-label">New · Bride detail — no photos yet</div>
+          <div class="screen-note">
+            First-time state right after creating a bride. CTA stays disabled until a photo is added
+            and selected.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="back">‹</div>
+              <div class="title">Anna Smith</div>
+              <div style="display: flex; gap: 6px">
+                <div class="icon-pill">✎</div>
+                <div class="icon-pill danger">🗑</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="bride-header">
+                <div>
+                  <div class="contact">+1 555 234 0988</div>
+                </div>
+              </div>
+              <div class="photos-label">Photos · 0 / 3</div>
+              <div class="photos-grid">
+                <div class="photo-tile">+</div>
+                <div class="photo-tile" style="background: #efece8; color: var(--text-tertiary)">
+                  +
+                </div>
+                <div class="photo-tile" style="background: #efece8; color: var(--text-tertiary)">
+                  +
+                </div>
+              </div>
+              <div class="helper">Add a photo to start a try-on.</div>
+            </div>
+            <div class="cta-wrap">
+              <button class="btn btn-block" disabled>Try on dresses</button>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2 photos, one selected -->
+        <div class="screen">
+          <div class="screen-label">New · Bride detail — photo selected</div>
+          <div class="screen-note">
+            Tap a photo to select (accent ring). CTA becomes active. Try-on uses the selected photo.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="back">‹</div>
+              <div class="title">Anna Smith</div>
+              <div style="display: flex; gap: 6px">
+                <div class="icon-pill">✎</div>
+                <div class="icon-pill danger">🗑</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="photos-label">Photos · 2 / 3</div>
+              <div class="photos-grid">
+                <div class="photo-tile has-image selected">
+                  <div class="trash">×</div>
+                  <div class="num">1</div>
+                </div>
+                <div class="photo-tile has-image">
+                  <div class="trash">×</div>
+                  <div class="num">2</div>
+                </div>
+                <div class="photo-tile">+</div>
+              </div>
+              <div class="helper">Selected photo will be used for the try-on.</div>
+            </div>
+            <div class="cta-wrap">
+              <button class="btn btn-block">Try on dresses →</button>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 photos, cap reached -->
+        <div class="screen">
+          <div class="screen-label">New · Bride detail — photo cap reached</div>
+          <div class="screen-note">
+            Max 3 photos per bride. Add tile greyed out with explanatory helper text until one is
+            deleted.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="back">‹</div>
+              <div class="title">Anna Smith</div>
+              <div style="display: flex; gap: 6px">
+                <div class="icon-pill">✎</div>
+                <div class="icon-pill danger">🗑</div>
+              </div>
+            </div>
+            <div class="body">
+              <div class="photos-label">Photos · 3 / 3</div>
+              <div class="photos-grid">
+                <div class="photo-tile has-image">
+                  <div class="trash">×</div>
+                  <div class="num">1</div>
+                </div>
+                <div class="photo-tile has-image selected">
+                  <div class="trash">×</div>
+                  <div class="num">2</div>
+                </div>
+                <div class="photo-tile has-image">
+                  <div class="trash">×</div>
+                  <div class="num">3</div>
+                </div>
+              </div>
+              <div class="helper danger">Photo limit reached. Delete one to add a new photo.</div>
+            </div>
+            <div class="cta-wrap">
+              <button class="btn btn-block">Try on dresses →</button>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================== SECTION 3 ====================== -->
+      <div class="section-title">3 · Try-on continuation (unchanged flow, new entry point)</div>
+      <div class="grid">
+        <!-- Dress picker -->
+        <div class="screen">
+          <div class="screen-label">Changed · Dress picker (with bride context)</div>
+          <div class="screen-note">
+            Same dress grid as today. Only change: a context strip shows which bride and which photo
+            this try-on is for, so staff can't lose track mid-selection.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="back">‹</div>
+              <div class="title">Pick dresses</div>
+              <div class="icon-btn" style="width: 24px"></div>
+            </div>
+            <div class="body">
+              <div
+                class="sub-context"
+                style="
+                  background: var(--accent-light);
+                  padding: 8px 10px;
+                  border-radius: 10px;
+                  display: flex;
+                  gap: 8px;
+                  align-items: center;
+                "
+              >
+                <div
+                  class="photo-tile has-image"
+                  style="width: 28px; height: 36px; aspect-ratio: auto; border-radius: 6px"
+                ></div>
+                <div>
+                  Trying on for <b>Anna Smith</b><br />
+                  <span style="color: var(--text-tertiary); font-size: 11px"
+                    >Photo 1 · tap to change</span
+                  >
+                </div>
+              </div>
+              <div class="dress-grid">
+                <div class="dress-tile selected"></div>
+                <div class="dress-tile"></div>
+                <div class="dress-tile selected"></div>
+                <div class="dress-tile"></div>
+                <div class="dress-tile"></div>
+                <div class="dress-tile"></div>
+              </div>
+            </div>
+            <div class="cta-wrap">
+              <button class="btn btn-block">Generate (2 dresses)</button>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nav diff -->
+        <div class="screen">
+          <div class="screen-label">Nav diff</div>
+          <div class="screen-note">
+            "Try-on" tab goes away (try-on now starts from a bride). "Brides" takes its slot.
+          </div>
+          <div class="nav-diff">
+            <div class="nav-diff-label">Before</div>
+            <div class="nav-box">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active">
+                <div class="dot" style="background: #d9a84f"></div>
+                Try-on
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+            <div class="nav-diff-label">After</div>
+            <div class="nav-box">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fitting detail -->
+        <div class="screen">
+          <div class="screen-label">Changed · Fitting detail</div>
+          <div class="screen-note">
+            Existing screen; only addition is the bride name in the subtitle so staff can trace who
+            this fitting was for.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="back">‹</div>
+              <div class="title">Fitting</div>
+              <div style="display: flex; gap: 6px"><div class="icon-pill danger">🗑</div></div>
+            </div>
+            <div class="body">
+              <div
+                style="
+                  font-size: 13px;
+                  color: var(--text-secondary);
+                  margin-bottom: 12px;
+                  background: var(--surface);
+                  padding: 10px 12px;
+                  border-radius: 10px;
+                  border: 1px solid var(--border);
+                "
+              >
+                <b style="color: var(--text-primary)">Anna Smith</b> · 18 Apr 2026
+              </div>
+              <div class="dress-grid">
+                <div class="dress-tile"></div>
+                <div class="dress-tile"></div>
+                <div class="dress-tile"></div>
+                <div class="dress-tile"></div>
+              </div>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item active new">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Settings
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ====================== FOOTER NOTES ====================== -->
+      <div class="section-title">Notes</div>
+      <ul style="color: var(--text-secondary); line-height: 1.6; max-width: 780px">
+        <li>
+          <b>Demo flow</b> — on PIN login the app auto-creates a single "Demo Bride" and lands the
+          user on her detail page, so demo stays zero-friction and uses the same screens.
+        </li>
+        <li>
+          <b>Photos</b> — stored in the existing private <code>bride-photos</code> bucket at
+          <code>{salon_id}/{bride_id}/{uuid}.{ext}</code>. 3-photo cap enforced by a DB trigger +
+          client pre-check.
+        </li>
+        <li>
+          <b>Deletions</b> — bride + bride_photo are soft-deleted. Storage files are never removed
+          because past fittings reference the exact photo used. Deleted brides stay visible on their
+          past fitting as <span style="color: var(--text-tertiary)">[deleted]</span>.
+        </li>
+        <li>
+          <b>Out of scope v1</b> — wedding date, email, notes, size, search beyond client filter,
+          fittings-by-bride filter on Fittings tab.
+        </li>
+      </ul>
+    </div>
+  </body>
+</html>

@@ -8,6 +8,7 @@ const SIGNED_URL_EXPIRY = 600; // 10 min
 
 interface RequestBody {
   salon_id: string | null;
+  bride_id: string;
   bride_photo_path: string;
   dress_ids: string[];
   demo_pin: string | null;
@@ -23,8 +24,11 @@ export const handler = async (req: Request): Promise<Response> => {
   try {
     // 1. Parse body
     const body: RequestBody = await req.json();
-    const { salon_id, bride_photo_path, dress_ids, demo_pin } = body;
+    const { salon_id, bride_id, bride_photo_path, dress_ids, demo_pin } = body;
 
+    if (!bride_id) {
+      return json({ error: "Missing bride_id" }, 200, origin);
+    }
     if (!bride_photo_path || !dress_ids?.length) {
       return json({ error: "Missing bride_photo_path or dress_ids" }, 200, origin);
     }
@@ -32,9 +36,12 @@ export const handler = async (req: Request): Promise<Response> => {
       return json({ error: "Max 10 dresses per fitting" }, 200, origin);
     }
 
-    // 2. Auth: salon session or demo PIN
+    // 2. Auth + credit balance check (no consumption yet — deferred to step 4)
     const serviceClient = createServiceClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     let salonId: string;
+    // Closure over the caller's consumption side-effect. Runs only after
+    // bride validation passes, so invalid brides never burn a credit.
+    let consumeCredits: () => Promise<void>;
 
     if (demo_pin) {
       const { data: pinRow, error: pinError } = await serviceClient
@@ -54,12 +61,13 @@ export const handler = async (req: Request): Promise<Response> => {
         return json({ error: "Demo credits exhausted" }, 200, origin);
       }
 
-      await serviceClient
-        .from("demo_pins")
-        .update({ credits_used: pinRow.credits_used + dress_ids.length })
-        .eq("id", pinRow.id);
-
       salonId = pinRow.id;
+      consumeCredits = async () => {
+        await serviceClient
+          .from("demo_pins")
+          .update({ credits_used: pinRow.credits_used + dress_ids.length })
+          .eq("id", pinRow.id);
+      };
     } else if (salon_id) {
       const authHeader = req.headers.get("Authorization");
       if (!authHeader?.startsWith("Bearer ")) {
@@ -91,20 +99,39 @@ export const handler = async (req: Request): Promise<Response> => {
         return json({ error: "Insufficient try-ons" }, 200, origin);
       }
 
-      await serviceClient
-        .from("salon_profiles")
-        .update({ tryons_used: profile.tryons_used + dress_ids.length })
-        .eq("id", salon_id);
-
       salonId = salon_id;
+      consumeCredits = async () => {
+        await serviceClient
+          .from("salon_profiles")
+          .update({ tryons_used: profile.tryons_used + dress_ids.length })
+          .eq("id", salon_id);
+      };
     } else {
       return json({ error: "No salon_id or demo_pin" }, 200, origin);
     }
 
-    // 3. Create fitting record
+    // 3. Validate bride ownership (before credits are spent)
+    // Demo flow currently can't satisfy this — demo gets its own bride in
+    // Slice 6 of the Brides feature. Until then, demo try-ons fail here.
+    const { data: bride, error: brideError } = await serviceClient
+      .from("brides")
+      .select("id, salon_id, deleted_at")
+      .eq("id", bride_id)
+      .eq("salon_id", salonId)
+      .is("deleted_at", null)
+      .maybeSingle();
+
+    if (brideError || !bride) {
+      return json({ error: "Invalid bride" }, 200, origin);
+    }
+
+    // 4. Consume credits — safe now that the fitting will actually be created
+    await consumeCredits();
+
+    // 5. Create fitting record
     const { data: fitting, error: fittingError } = await serviceClient
       .from("fittings")
-      .insert({ salon_id: salonId, bride_photo_path, status: "processing" })
+      .insert({ salon_id: salonId, bride_id, bride_photo_path, status: "processing" })
       .select("id")
       .single();
 
@@ -114,7 +141,7 @@ export const handler = async (req: Request): Promise<Response> => {
 
     const fittingId = fitting.id;
 
-    // 4. Create fitting_images records
+    // 6. Create fitting_images records
     const imageRecords = dress_ids.map((dressId) => ({
       fitting_id: fittingId,
       dress_id: dressId,
@@ -130,7 +157,7 @@ export const handler = async (req: Request): Promise<Response> => {
       return json({ error: "Failed to create fitting images" }, 200, origin);
     }
 
-    // 5. Get signed URLs for dress images (private buckets)
+    // 7. Get signed URLs for dress images (private buckets)
     const { data: dressRows } = await serviceClient
       .from("dresses")
       .select("id, image_path")
@@ -158,7 +185,7 @@ export const handler = async (req: Request): Promise<Response> => {
       return json({ error: "Failed to get bride photo URL", fitting_id: fittingId }, 200, origin);
     }
 
-    // 6. Build response — mark images with missing URLs as failed immediately
+    // 8. Build response — mark images with missing URLs as failed immediately
     const imagePayloads = [];
     for (const img of images) {
       const garmentUrl = dressUrlMap.get(img.dress_id) || null;

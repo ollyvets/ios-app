@@ -17,9 +17,27 @@ export type Dress = {
   deleted_at: string | null;
 };
 
+export type Bride = {
+  id: string;
+  salon_id: string;
+  name: string;
+  phone: string | null;
+  created_at: string;
+  deleted_at: string | null;
+};
+
+export type BridePhoto = {
+  id: string;
+  bride_id: string;
+  image_path: string;
+  created_at: string;
+  deleted_at: string | null;
+};
+
 export type Fitting = {
   id: string;
   salon_id: string;
+  bride_id: string;
   bride_photo_path: string;
   status: FittingStatus;
   error_message: string | null;
@@ -67,10 +85,27 @@ export type Database = {
         Update: { deleted_at?: string | null };
         Relationships: [];
       };
+      brides: {
+        Row: Bride;
+        Insert: { salon_id: string; name: string; phone?: string | null };
+        Update: {
+          name?: string;
+          phone?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      bride_photos: {
+        Row: BridePhoto;
+        Insert: { bride_id: string; image_path: string };
+        Update: { deleted_at?: string | null };
+        Relationships: [];
+      };
       fittings: {
         Row: Fitting;
         Insert: {
           salon_id: string;
+          bride_id: string;
           bride_photo_path: string;
           status?: FittingStatus;
           error_message?: string | null;
