@@ -1,26 +1,26 @@
 # Bridal Studio — Implementation Progress
 
-> Last updated: 2026-04-18 (Session 4)
+> Last updated: 2026-04-19 (Session 5)
 
 ## Implementation Plan
 
-| Phase | Description                                    | Status                              |
-| ----- | ---------------------------------------------- | ----------------------------------- |
-| 0     | Project scaffold + Tailwind + PWA config       | DONE                                |
-| 0     | DB schema + RLS + Storage buckets              | DONE                                |
-| 0     | Makefile + env config                          | DONE                                |
-| 0     | Supabase project created + migration applied   | DONE                                |
-| 0     | Edge Function secrets configured               | DONE                                |
-| 1     | Auth (login + middleware + demo PIN)           | DONE (screens written)              |
-| 1     | App shell + bottom nav + Home screen           | DONE (screens written)              |
-| 2     | Catalog (upload, view, delete dresses)         | DONE (screen written)               |
-| 3     | Try-On screen + validation + Processing screen | DONE (screens written + flow fixed) |
-| 3     | Edge Function generate-fitting                 | DONE                                |
-| 3     | Edge Function validate-demo-pin                | DONE                                |
-| 4     | Fittings list + Fitting details                | DONE (screens written)              |
-| 5     | Settings + PWA polish + Demo PINs              | PARTIALLY DONE                      |
-| 6     | Deploy Edge Functions (--no-verify-jwt)        | DONE                                |
-| 6     | Deploy frontend + Verify                       | TODO                                |
+| Phase | Description                                    | Status                                        |
+| ----- | ---------------------------------------------- | --------------------------------------------- |
+| 0     | Project scaffold + Tailwind + PWA config       | DONE                                          |
+| 0     | DB schema + RLS + Storage buckets              | DONE                                          |
+| 0     | Makefile + env config                          | DONE                                          |
+| 0     | Supabase project created + migration applied   | DONE                                          |
+| 0     | Edge Function secrets configured               | DONE                                          |
+| 1     | Auth (login + middleware + demo PIN)           | DONE (screens written)                        |
+| 1     | App shell + bottom nav + Home screen           | DONE (screens written)                        |
+| 2     | Catalog (upload, view, delete dresses)         | DONE (screen written)                         |
+| 3     | Try-On screen + validation + Processing screen | DONE (screens written + flow fixed)           |
+| 3     | Edge Function generate-fitting                 | DONE                                          |
+| 3     | Edge Function validate-demo-pin                | DONE                                          |
+| 4     | Fittings list + Fitting details                | DONE (screens written)                        |
+| 5     | Settings + PWA polish + Demo PINs              | PARTIALLY DONE                                |
+| 6     | Deploy Edge Functions (--no-verify-jwt)        | DONE                                          |
+| 6     | Deploy frontend + Verify                       | DONE (auto-deploy live; ibride-salon.web.app) |
 
 ## What's Done
 
@@ -106,6 +106,37 @@ Deliberately **not done** this session (belongs to Week 2+):
 - Firebase preview channel workflow (`deploy-preview.yml`) — Week 2.
 - Production deploy workflow (`deploy.yml`) — Week 4.
 - Full Level-3 test matrix (30+ E2E + 15 Deno + visual + axe) — Week 3.
+
+### Session 5 (2026-04-19) — Week 2+3+4 shipped; prod auto-deploy live
+
+Goal: ship the rest of the 4-week process rollout — reviewer subagents, /ship skill, preview channels, Week 3 edge-fn tests, Week 4 prod deploy pipeline.
+
+- **Week 2 process infra** (PR #2, #3): 6 reviewer subagents in `.claude/agents/` (`feature-planner`, `test-writer`, `code-reviewer`, `supabase-dba`, `edge-fn-auditor`, `ui-reviewer`) with strict `VERDICT: PASS/BLOCK` contract on the 4 review agents. `/feature-start` + `/ship` skills in `.claude/commands/`. `docs/AI_REVIEW_PROCESS.md` codifies the contract. Firebase preview per PR via `deploy-preview.yml` with sticky URL comment. CORS allowlist extended with regex for `ibride-salon--pr-N-<hash>.web.app` + 4 deno tests covering exact origins, preview origins, homograph rejection, fallback.
+- **Week 3 / Slice 3B edge-fn tests** (PR #4): Deno test count 7 → 30. Each edge fn now `export const handler = async (req) => {…}` with `Deno.serve` guarded by `if (import.meta.main)` — verified in Supabase's Deno runtime. New `_shared/supabase-client.ts` factory (`createServiceClient` / `createUserClient`) disables `autoRefreshToken` + `persistSession` (required to unblock Deno test leak sanitizer from auth-js setInterval). New `_shared/fashn_test.ts` (7 tests covering mock mode + real-mode fetch rejection). Per-function tests for OPTIONS, missing fields, malformed JSON. CI upgraded to `denoland/setup-deno@v2` with `--no-check` (supabase-js pulls `@types/node` which type-check fails without `deno install`).
+- **Week 4 prod deploy** (PR #5): `.github/workflows/deploy.yml` — on push to main, runs build (prod env) → `supabase db push` → `supabase functions deploy --no-verify-jwt` → Firebase Hosting live channel. Concurrency group `prod-deploy`, `cancel-in-progress: false`. `/hotfix <desc>` skill (emergency path; requires explicit `YES`). `/progress-update` skill. Session-start hook now shows branch CI, last prod deploy, open PRs.
+- **Prod first-deploy fix**: `supabase db push` failed because prod had tables but no rows in `schema_migrations`. Fixed by `supabase migration repair --status applied 001 002 003 004`.
+- **Branch protection on main** via `gh api`: 6 required checks, linear history, no bypass, no force-push.
+- **Staging Supabase**: `bridal-studio-staging` (Trembit Pro org, eu-west-1 Ireland, ref `valmgxxhjamrawjldqyr`) — migrations pushed, seed applied, functions deployed with `FASHN_MOCK=1`.
+- **Prod secrets** set: `SUPABASE_ACCESS_TOKEN`, `PROD_SUPABASE_*`, `PROD_FASHN_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_KEY`.
+
+Verification at session end:
+
+- All 8 CI checks green on PRs #2–#5.
+- First prod deploy (run 24614233457) all 4 jobs green.
+- `https://ibride-salon.web.app/` → 200, title "Bridal Studio".
+- Prod edge-fn OPTIONS → 200.
+- (`https://studio.ibride.online/` still fails SSL — pre-existing, unrelated.)
+
+Deliberately **not done** this session:
+
+- Slice 3C: 8 E2E spec files + axe a11y + visual baselines + PWA install.
+- Slice 3D: `/migration-new` + `/edge-fn-new` scaffolding skills.
+- `poll-tryon` cleanup (Gotcha #7) — dedicated `cleanup/` PR.
+- 7 `react-hooks/set-state-in-effect` warnings — dedicated `fix/` PR.
+- `format.ts` unit tests (tiny gap).
+- Custom domain `studio.ibride.online` DNS/SSL.
+
+Process is now fully usable: next change goes `/feature-start` → implement → `/ship` → preview smoke-test → squash-merge → prod auto-deploys.
 
 ## Next Steps
 
