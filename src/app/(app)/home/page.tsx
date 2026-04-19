@@ -3,10 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { TopBar } from "@/components/ui/top-bar";
-import { ShoppingBag, Camera, Sparkles, Heart } from "lucide-react";
+import { ShoppingBag, Heart, Sparkles } from "lucide-react";
 
-// Brides card is temporarily here until Slice 5 swaps the bottom nav.
 const cards = [
+  {
+    id: "brides",
+    path: "/brides",
+    icon: Heart,
+    emoji: "♡",
+    title: "Brides",
+    sub: "Pick a bride to start a try-on",
+  },
   {
     id: "catalog",
     path: "/catalog",
@@ -14,22 +21,6 @@ const cards = [
     emoji: "👗",
     title: "Catalog",
     sub: "Manage your dress library",
-  },
-  {
-    id: "brides",
-    path: "/brides",
-    icon: Heart,
-    emoji: "♡",
-    title: "Brides",
-    sub: "Manage brides and their photos",
-  },
-  {
-    id: "tryon",
-    path: "/tryon",
-    icon: Camera,
-    emoji: "📸",
-    title: "Start New Try-On",
-    sub: "Generate AI fitting looks",
   },
   {
     id: "fittings",

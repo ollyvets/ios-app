@@ -44,8 +44,8 @@ test.describe("brides CRUD", () => {
 
     await login(page);
 
-    // Home card presence (full nav integration arrives in Slice 5).
-    await expect(page.getByText("Manage brides and their photos")).toBeVisible();
+    // Home card presence (copy changed in Slice 5 when the nav swap landed).
+    await expect(page.getByText(/pick a bride to start a try-on/i)).toBeVisible();
 
     // Skip the home card click and navigate directly — more stable across
     // copy tweaks on the home page.

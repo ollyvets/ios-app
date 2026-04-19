@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wireframes — Salon profile + tab rename</title>
+    <style>
+      :root {
+        --bg: #faf9f7;
+        --surface: #ffffff;
+        --accent: #c9847f;
+        --accent-light: #f0e0de;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b6b6b;
+        --text-tertiary: #a0a0a0;
+        --danger: #d94f4f;
+        --border: #e8e4e0;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+        --radius-card: 16px;
+        --radius-btn: 12px;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ece9e4;
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      }
+      .page {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 8px;
+      }
+      .lead {
+        color: var(--text-secondary);
+        max-width: 720px;
+        margin: 0 0 24px;
+        line-height: 1.5;
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+      .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: middle;
+      }
+      .legend .new::before {
+        background: var(--accent);
+      }
+      .legend .changed::before {
+        background: #d9a84f;
+      }
+      .section-title {
+        font-size: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-secondary);
+        margin: 40px 0 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 32px;
+      }
+      .screen {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .screen-label {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .screen-note {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+        max-width: 320px;
+        text-align: center;
+      }
+      .phone {
+        width: 320px;
+        height: 640px;
+        background: var(--bg);
+        border-radius: 36px;
+        border: 10px solid #1a1a1a;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.15);
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .notch {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100px;
+        height: 22px;
+        background: #1a1a1a;
+        border-radius: 0 0 14px 14px;
+      }
+      .topbar {
+        height: 56px;
+        padding: 24px 16px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        box-sizing: content-box;
+      }
+      .topbar .title {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .topbar .avatar-sm {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent-light) 0%, var(--accent) 100%);
+        border: 1.5px solid var(--surface);
+      }
+      .body {
+        flex: 1;
+        overflow-y: auto;
+      }
+      .cover {
+        height: 110px;
+        background: linear-gradient(135deg, #c9847f 0%, #8a5550 100%);
+        position: relative;
+      }
+      .cover .edit-cover {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        font-size: 11px;
+        padding: 5px 9px;
+        border-radius: 8px;
+      }
+      .cover.empty {
+        background: repeating-linear-gradient(
+          45deg,
+          #e8e4e0,
+          #e8e4e0 8px,
+          #dcd8d4 8px,
+          #dcd8d4 16px
+        );
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-tertiary);
+        font-size: 12px;
+      }
+      .avatar-wrap {
+        padding: 0 16px;
+        margin-top: -48px;
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+      }
+      .avatar {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--accent-light) 0%, var(--accent) 100%);
+        border: 4px solid var(--surface);
+        position: relative;
+        box-shadow: var(--shadow-card);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--surface);
+        font-weight: 700;
+        font-size: 28px;
+      }
+      .avatar.empty {
+        background: #ece9e4;
+        color: var(--text-tertiary);
+      }
+      .avatar .edit {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        width: 24px;
+        height: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: var(--text-primary);
+      }
+      .salon-header {
+        padding: 12px 16px 4px;
+      }
+      .salon-name {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .salon-meta {
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-top: 3px;
+      }
+      .settings-list {
+        padding: 14px 16px 0;
+      }
+      .setting-row {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+      }
+      .setting-row .sub {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+      .setting-row.danger {
+        color: var(--danger);
+        justify-content: center;
+      }
+      .nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 80px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-around;
+        padding: 0 6px;
+      }
+      .nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        color: var(--text-tertiary);
+      }
+      .nav-item.active {
+        color: var(--accent);
+      }
+      .nav-item .dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 4px;
+        background: currentColor;
+        opacity: 0.8;
+      }
+      .nav-item.changed .dot {
+        background: #d9a84f;
+        opacity: 1;
+      }
+      .modal-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .modal {
+        width: 100%;
+        background: var(--surface);
+        border-radius: 20px 20px 0 0;
+        padding: 20px;
+        box-sizing: border-box;
+      }
+      .modal h3 {
+        font-size: 17px;
+        font-weight: 600;
+        margin: 0 0 16px;
+      }
+      .field {
+        margin-bottom: 14px;
+      }
+      .field label {
+        display: block;
+        font-size: 13px;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+      .field .input {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-btn);
+        padding: 12px 14px;
+        font-size: 15px;
+        box-sizing: border-box;
+      }
+      .btn-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .btn {
+        background: var(--accent);
+        color: #fff;
+        border: none;
+        border-radius: var(--radius-btn);
+        padding: 12px 20px;
+        font-size: 15px;
+        font-weight: 600;
+        flex: 1;
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--text-primary);
+        border: 1px solid var(--border);
+      }
+      .callout {
+        background: #fff8e6;
+        border: 1px solid #e8d4a0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        color: #7a5a1a;
+        margin: 12px 16px;
+      }
+      .bucket-note {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 12px 14px;
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 10px;
+      }
+      .bucket-note code {
+        background: #f0ece8;
+        padding: 1px 5px;
+        border-radius: 4px;
+        color: var(--text-primary);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <h1>Wireframes — Salon profile + tab rename</h1>
+      <p class="lead">
+        Bottom-nav tab <b>Settings → Profile</b>. The tab becomes a Facebook-style profile: cover
+        photo + avatar + editable salon name, with existing settings (plan, sign out) moved below.
+        Avatar also appears in the top-bar corner across the app.
+      </p>
+      <div class="legend">
+        <span class="new">New screen</span>
+        <span class="changed">Changed screen</span>
+      </div>
+
+      <div class="section-title">1 · Bottom nav rename</div>
+      <div class="grid">
+        <div class="screen">
+          <div class="screen-label">Changed · Nav labels (last tab)</div>
+          <div class="screen-note">Only the last tab label changes — icon and order stay.</div>
+          <div class="phone" style="height: 180px">
+            <div style="flex: 1"></div>
+            <div class="nav" style="position: static; margin-top: auto">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item changed active">
+                <div class="dot"></div>
+                Profile
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">2 · Profile screen</div>
+      <div class="grid">
+        <!-- Empty profile -->
+        <div class="screen">
+          <div class="screen-label">New · Profile empty state</div>
+          <div class="screen-note">
+            First visit: no cover, no avatar. Tapping either opens picker.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Profile</div>
+              <div class="avatar-sm"></div>
+            </div>
+            <div class="body">
+              <div class="cover empty">Tap to add cover photo</div>
+              <div class="avatar-wrap">
+                <div class="avatar empty">+</div>
+              </div>
+              <div class="salon-header">
+                <div class="salon-name">Bridal Studio</div>
+                <div class="salon-meta">200 try-ons · 0 used</div>
+              </div>
+              <div class="settings-list">
+                <div class="setting-row">
+                  <div>
+                    <div>Edit profile</div>
+                    <div class="sub">Name, avatar, cover</div>
+                  </div>
+                  <div style="color: var(--text-tertiary)">›</div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div>Plan</div>
+                    <div class="sub">Free · 200 try-ons</div>
+                  </div>
+                  <div style="color: var(--text-tertiary)">›</div>
+                </div>
+                <div class="setting-row danger">Sign out</div>
+              </div>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item active">
+                <div class="dot"></div>
+                Profile
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Populated profile -->
+        <div class="screen">
+          <div class="screen-label">New · Profile populated</div>
+          <div class="screen-note">Cover + avatar filled. Facebook-style header.</div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Profile</div>
+              <div class="avatar-sm"></div>
+            </div>
+            <div class="body">
+              <div class="cover">
+                <div class="edit-cover">Edit cover</div>
+              </div>
+              <div class="avatar-wrap">
+                <div class="avatar">
+                  BS
+                  <div class="edit">✎</div>
+                </div>
+              </div>
+              <div class="salon-header">
+                <div class="salon-name">Bridal Studio</div>
+                <div class="salon-meta">200 try-ons · 42 used</div>
+              </div>
+              <div class="settings-list">
+                <div class="setting-row">
+                  <div>
+                    <div>Edit profile</div>
+                    <div class="sub">Name, avatar, cover</div>
+                  </div>
+                  <div style="color: var(--text-tertiary)">›</div>
+                </div>
+                <div class="setting-row">
+                  <div>
+                    <div>Plan</div>
+                    <div class="sub">Free · 200 try-ons</div>
+                  </div>
+                  <div style="color: var(--text-tertiary)">›</div>
+                </div>
+                <div class="setting-row danger">Sign out</div>
+              </div>
+            </div>
+            <div class="nav">
+              <div class="nav-item">
+                <div class="dot"></div>
+                Home
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Catalog
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Brides
+              </div>
+              <div class="nav-item">
+                <div class="dot"></div>
+                Fittings
+              </div>
+              <div class="nav-item active">
+                <div class="dot"></div>
+                Profile
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">3 · Edit flows</div>
+      <div class="grid">
+        <!-- Rename -->
+        <div class="screen">
+          <div class="screen-label">New · Rename modal</div>
+          <div class="screen-note">Tapping salon name or "Edit profile" row opens this.</div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Profile</div>
+              <div class="avatar-sm"></div>
+            </div>
+            <div class="body" style="opacity: 0.4"></div>
+            <div class="modal-backdrop">
+              <div class="modal">
+                <h3>Salon name</h3>
+                <div class="field">
+                  <label>Name</label>
+                  <div class="input">Bridal Studio</div>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-ghost">Cancel</button>
+                  <button class="btn">Save</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo picker -->
+        <div class="screen">
+          <div class="screen-label">New · Photo source picker</div>
+          <div class="screen-note">
+            Tapping avatar or cover opens this. File-picker fallback if device has no library.
+          </div>
+          <div class="phone">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Profile</div>
+              <div class="avatar-sm"></div>
+            </div>
+            <div class="body" style="opacity: 0.4"></div>
+            <div class="modal-backdrop">
+              <div class="modal">
+                <h3>Change avatar</h3>
+                <div class="setting-row">Choose from library</div>
+                <div class="setting-row">Take photo</div>
+                <div class="setting-row danger">Remove current photo</div>
+                <div class="btn-row">
+                  <button class="btn btn-ghost">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">4 · Avatar in top-bar corner (app-wide)</div>
+      <div class="grid">
+        <div class="screen">
+          <div class="screen-label">Changed · Top-bar corner avatar</div>
+          <div class="screen-note">
+            Small 28px avatar replaces nothing (right-side slot was empty on most pages). Tap =
+            navigate to /profile. Persistent brand presence.
+          </div>
+          <div class="phone" style="height: 260px">
+            <div class="notch"></div>
+            <div class="topbar">
+              <div class="title">Brides</div>
+              <div class="avatar-sm"></div>
+            </div>
+            <div class="body" style="padding: 16px">
+              <div
+                style="
+                  background: var(--surface);
+                  border: 1px solid var(--border);
+                  border-radius: 12px;
+                  padding: 12px;
+                  display: flex;
+                  gap: 10px;
+                  align-items: center;
+                "
+              >
+                <div
+                  style="
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 50%;
+                    background: var(--accent-light);
+                  "
+                ></div>
+                <div>
+                  <div style="font-size: 14px; font-weight: 600">Anna Smith</div>
+                  <div style="font-size: 12px; color: var(--text-secondary)">+1 555 123 4567</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">5 · Storage + schema notes</div>
+      <div class="bucket-note">
+        New private bucket <code>salon-assets</code>. Paths: <code>{salon_id}/avatar.{ext}</code>,
+        <code>{salon_id}/cover.{ext}</code>. Signed URLs (TTL 3600) — Gotcha #3.
+      </div>
+      <div class="bucket-note">
+        Schema change: add <code>salon_profiles.avatar_path TEXT</code> and
+        <code>salon_profiles.cover_path TEXT</code>, both nullable. Existing
+        <code>salon_name</code> is reused as display name.
+      </div>
+      <div class="bucket-note">
+        Out of scope: full registration form, bride-facing public profile, cover crop/filters,
+        multi-image galleries. Those land after MVP.
+      </div>
+    </div>
+  </body>
+</html>

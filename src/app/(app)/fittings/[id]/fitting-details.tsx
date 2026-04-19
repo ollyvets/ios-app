@@ -7,6 +7,8 @@ import { TopBar } from "@/components/ui/top-bar";
 import { Download, Share2, AlertTriangle } from "lucide-react";
 import type { Fitting, FittingImage } from "@/lib/types/database";
 
+type FittingWithBride = Fitting & { bride: { name: string } | null };
+
 function useFittingId() {
   // Static export serves placeholder HTML — useParams returns "_" instead of real ID.
   // Read from window.location directly.
@@ -21,14 +23,21 @@ function useFittingId() {
 export default function FittingDetails() {
   const id = useFittingId();
   const router = useRouter();
-  const [fitting, setFitting] = useState<Fitting | null>(null);
+  const [fitting, setFitting] = useState<FittingWithBride | null>(null);
   const [images, setImages] = useState<FittingImage[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchDetails = useCallback(async () => {
     if (!id) return null;
+    // Left-join brides to show her name in the subtitle. Soft-deleted
+    // brides still return a row — that's intentional: historical fittings
+    // should show who they were for at the time.
     const [{ data: f }, { data: imgs }] = await Promise.all([
-      supabase.from("fittings").select("*").eq("id", id).single(),
+      supabase
+        .from("fittings")
+        .select("*, bride:brides(name)")
+        .eq("id", id)
+        .single<FittingWithBride>(),
       supabase
         .from("fitting_images")
         .select("*")
@@ -198,7 +207,13 @@ export default function FittingDetails() {
         title=""
         backLabel="Fittings"
         onBack={() => router.push("/fittings")}
-        subtitle={fitting ? formatDate(fitting.created_at) : ""}
+        subtitle={
+          fitting
+            ? fitting.bride?.name
+              ? `${fitting.bride.name} · ${formatDate(fitting.created_at)}`
+              : formatDate(fitting.created_at)
+            : ""
+        }
       />
 
       {/* Sticky bulk bar */}
