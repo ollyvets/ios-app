@@ -1,10 +1,11 @@
 name: Deploy (production)
 
-# Triggers on push to main only. Branch protection ensures every commit here
-# already passed CI + AI review + staging smoke-test via /ship.
+# Manual trigger only. Pre-MVP, every merge to main is deployable but we don't
+# need six prod deploys per feature — merges keep main releasable, and we cut
+# a prod release on demand via `gh workflow run deploy.yml`. Flip back to
+# `on: push` when we have real users and want continuous deployment.
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 # Only one prod deploy at a time; queued in order, never cancelled mid-flight.
 concurrency:

@@ -21,13 +21,17 @@ Every change — feature, fix, or refactor — follows the same loop. The loop i
       ├─ Firebase preview URL   │
       ├─ Stanislav types "ok"   │   ← ONLY MANUAL STEP
       ├─ gh pr merge --squash   │
-      ├─ deploy.yml runs        │
-      │     ├─ supabase db push
-      │     ├─ supabase functions deploy --no-verify-jwt
-      │     └─ firebase deploy --only hosting
+      ├─ (main stays deployable)│   ← prod deploy is now manual; see Stage 5
       └─ /progress-update       │   ← auto session entry
                                  │
-5. Done                         ┘
+5. Done (for this PR)           │
+                                 │
+6. Cut a prod release when a    │
+   milestone is complete:       │
+      gh workflow run deploy.yml┘
+         ├─ supabase db push
+         ├─ supabase functions deploy --no-verify-jwt
+         └─ firebase deploy --only hosting
 ```
 
 ---
@@ -91,12 +95,25 @@ For features that change or add user-visible screens, build static-HTML wirefram
 5. **Wait for CI green** (lint + typecheck + unit + edge-fn + build + e2e).
 6. **Firebase preview URL** posted to PR; Stanislav opens it on his phone and smoke-tests.
 7. **Stanislav types `ok`** in Claude Code → `gh pr merge --squash --delete-branch` runs.
-8. **`deploy.yml`** fires on the push-to-main event: migrations applied, Edge Functions redeployed with `--no-verify-jwt`, Firebase Hosting updated.
+8. `main` is now deployable but prod is not auto-deployed. Stage 6 cuts the actual release on demand.
 9. **`/progress-update`** proposes the new session entry for `PROGRESS.md` and commits on approval.
 
-## Stage 5 — Done
+## Stage 5 — Done (for this PR)
 
-Nothing more. If the deploy breaks prod, `firebase hosting:rollback` + revert-migration PR. See `docs/RUNBOOK.md`.
+Nothing more. Repeat Stages 1–4 for the next slice.
+
+## Stage 6 — Cut a prod release (manual, on demand)
+
+Pre-MVP we batch prod deploys at feature milestones instead of on every merge.
+To deploy what's on `main` to prod:
+
+```
+gh workflow run deploy.yml
+```
+
+That fires the `Deploy (production)` workflow: migrations applied, Edge Functions redeployed with `--no-verify-jwt`, Firebase Hosting updated. Concurrency group `prod-deploy` serializes them.
+
+Flip `deploy.yml` back to `on: push` when we launch to paying salons and want continuous deployment. If the deploy breaks prod, `firebase hosting:rollback` + revert-migration PR. See `docs/RUNBOOK.md`.
 
 ---
 

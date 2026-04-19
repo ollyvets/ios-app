@@ -66,7 +66,11 @@ gh pr merge <N> --squash --delete-branch --subject "hotfix: <description>"
 
 ## 8. Post-merge
 
-- Watch `deploy.yml` in GitHub Actions — surface the run URL to the user.
+- Hotfix = prod needs this change **now**. Manually trigger the deploy workflow:
+  ```
+  gh workflow run deploy.yml
+  ```
+  Surface the run URL to the user.
 - When it finishes, confirm `studio.ibride.online` returns 200 and the fix is present.
 - Propose the user run `/progress-update` with a note that this was a hotfix.
 
