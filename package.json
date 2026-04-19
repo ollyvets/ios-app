@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "test:ci": "vitest run && playwright test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "reset:staging": "node scripts/reset-staging-data.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",

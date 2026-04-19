@@ -52,7 +52,17 @@ Poll `gh pr checks` until every check is complete. If any check fails, stop and 
 
 ## 5. Preview URL + user smoke-test
 
-When CI is green, the `deploy-preview.yml` workflow has posted a Firebase preview URL as a sticky comment. Fetch it via:
+When CI is green, the `deploy-preview.yml` workflow has posted a Firebase preview URL as a sticky comment. Before surfacing it to the user, reset the staging salon's data so they smoke-test against a clean slate — CI's own E2E runs pollute the shared `staging@bridal.test` account otherwise.
+
+```
+set -a; source .env.staging.local; set +a; npm run reset:staging -- --yes
+```
+
+If the reset fails (missing env vars on your machine, network blip), surface the failure but continue to step (5b) — pollution is a papercut, not a blocker. See `.claude/commands/reset-staging.md` for the standalone skill.
+
+### 5b. Surface the preview URL
+
+Fetch it via:
 
 ```
 gh pr view <N> --json comments -q '.comments[] | select(.body | contains("web.app")) | .body' | tail -1

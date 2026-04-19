@@ -86,7 +86,19 @@ Then open a revert PR for the breaking commit and ship through normal `/ship` fl
 ### Reset staging Supabase to clean seed
 
 **Symptom**: staging data polluted by test runs.
-**Fix**:
+
+**Preferred fix — clear one salon only (keeps schema, auth users, and every other salon intact):**
+
+```bash
+set -a; source .env.staging.local; set +a
+npm run reset:staging                # dry-run; shows counts
+npm run reset:staging -- --yes       # apply
+# --email=<addr> to target a non-default salon
+```
+
+This is also invoked automatically by `/ship` between CI-green and preview smoke-test so you don't need to think about it. Script: `scripts/reset-staging-data.mjs`. Refuses against any known prod project ref.
+
+**Nuclear option — schema + data reset (rare; forces re-running migrations):**
 
 ```bash
 npx supabase db reset --project-ref $SUPABASE_STAGING_REF --linked
