@@ -140,16 +140,20 @@ Process is now fully usable: next change goes `/feature-start` → implement →
 
 ## Next Steps
 
-1. **User manual setup** (required before CI can run e2e job): follow `docs/RUNBOOK.md` §1-5: create staging Supabase project, apply migrations, seed, add 6 GitHub Actions secrets, enable branch protection on main.
-2. **Week 2**: build the 6 AI reviewer agents + `/feature-start` + `/ship` skills, enable Firebase preview channels.
-3. **Week 3**: paranoid test depth — full E2E matrix, visual regression baselines, axe-core a11y, PWA install test, all Deno Edge Function tests, FASHN mock helper.
-4. **Week 4**: production deploy pipeline, `/progress-update` + `/hotfix` skills, first real feature shipped through full flow.
-5. **Tracked debt**: 7 `react-hooks/set-state-in-effect` warnings to refactor in a dedicated `fix/set-state-in-effect` PR (not blocking).
+1. **Slice 3C — E2E test matrix**: 8 Playwright spec files covering auth / catalog / tryon / processing / fittings / settings / pwa / visual, axe-core a11y assertions on every test, visual regression baselines for critical states, PWA install test. Prerequisite: create `staging@bridal.test` auth user on staging Supabase.
+2. **Slice 3D — scaffolding skills**: `/migration-new <desc>` and `/edge-fn-new <name>` skills that scaffold + auto-invoke `supabase-dba` / `edge-fn-auditor`.
+3. **First real feature** through `/feature-start` → `/ship` → prod (exit criteria for Week 4 exists in spirit but not validated on a user-facing change yet).
+4. **Cleanup PRs** (each standalone, non-blocking):
+   - `cleanup/poll-tryon`: remove or wire in the unused edge function (Gotcha #7).
+   - `fix/set-state-in-effect`: refactor 7 warnings currently downgraded from error.
+   - `tests/format-ts`: add unit tests for `src/lib/format.ts` (the only lib helper without tests).
+   - `chore/deploy-paths-ignore`: add `paths-ignore: [PROGRESS.md, docs/**, '*.md']` to `deploy.yml` so docs-only merges skip a full prod deploy.
+   - `chore/supabase-temp-untrack`: remove `supabase/.temp/*` from the index so it stops showing up as modified on every CLI link.
 
 ## Known Issues
 
-1. **PWA icons**: Placeholder paths in manifest, actual icons not generated
-2. **Hosting**: Firebase Hosting set up; domain `studio.ibride.online` pending DNS.
+1. **Custom domain**: `studio.ibride.online` SSL/DNS still pending; prod is live at `https://ibride-salon.web.app/` in the meantime.
+2. **PWA icons**: Placeholder paths in manifest, actual icons not generated.
 3. **React effect tech debt**: 7 `set-state-in-effect` warnings (downgraded from error). Tracked, not blocking.
 
 ## Key Decisions
