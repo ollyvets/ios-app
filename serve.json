@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/fittings/:id", "destination": "/fittings/_/index.html" },
+    { "source": "/fittings/:id/", "destination": "/fittings/_/index.html" },
+    { "source": "/brides/:id", "destination": "/brides/_/index.html" },
+    { "source": "/brides/:id/", "destination": "/brides/_/index.html" }
+  ],
+  "trailingSlash": true
+}

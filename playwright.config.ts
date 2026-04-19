@@ -38,9 +38,15 @@ export default defineConfig({
   webServer: process.env.E2E_SKIP_WEBSERVER
     ? undefined
     : {
-        command: "npm run dev",
+        // Serve the built static export with Firebase-style rewrites so dynamic
+        // routes like /brides/<id> resolve to the pre-rendered placeholder.
+        // Dev server (`next dev`) can't satisfy generateStaticParams for
+        // runtime UUIDs under `output: "export"`.
+        command: IS_CI
+          ? `npm run build && cp serve.json out/serve.json && npx serve out -l ${PORT} --no-clipboard`
+          : "npm run dev",
         port: PORT,
         reuseExistingServer: !IS_CI,
-        timeout: 120_000,
+        timeout: 180_000,
       },
 });

@@ -9,6 +9,10 @@
         "destination": "/fittings/_/index.html"
       },
       {
+        "source": "/brides/**",
+        "destination": "/brides/_/index.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
