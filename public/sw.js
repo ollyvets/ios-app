@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bridal-studio-v1';
+const CACHE_NAME = 'bridal-studio-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -14,8 +14,16 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Network-first strategy for API calls
-  if (event.request.url.includes('/rest/') || event.request.url.includes('/auth/') || event.request.url.includes('/functions/')) {
+  // Network-first strategy for API calls. /storage/ also bypasses the SW —
+  // uploads have their own auth + expire semantics, caching is wrong, and
+  // wrapping them in a SW fetch also prevents test-time page.route
+  // interception (see fix/catalog-silent-upload-error).
+  if (
+    event.request.url.includes('/rest/') ||
+    event.request.url.includes('/auth/') ||
+    event.request.url.includes('/functions/') ||
+    event.request.url.includes('/storage/')
+  ) {
     return;
   }
 
