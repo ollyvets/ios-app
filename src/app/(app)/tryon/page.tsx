@@ -22,7 +22,7 @@ type PendingTryon = {
 
 export default function TryOnPage() {
   const router = useRouter();
-  const { user, profile, isDemo, demoPin, loading: authLoading } = useAuth();
+  const { user, profile, demoPin, loading: authLoading } = useAuth();
   const salonId = user?.id;
   const remaining = profile ? profile.tryons_limit - profile.tryons_used : 999;
 
@@ -36,17 +36,11 @@ export default function TryOnPage() {
   const [lowCreditsModal, setLowCreditsModal] = useState(false);
   const [noCreditsModal, setNoCreditsModal] = useState(false);
 
-  // Entry point: demo users can't try on until Slice 6 creates an auto-bride.
-  // Real users expect a pending_tryon payload set by /brides/[id] — if the
-  // session doesn't have one, punt back to the bride list.
+  // Entry point: /tryon is always reached via a bride's "Try On" CTA which
+  // stashes pending_tryon in sessionStorage. Demo users now have real auth
+  // sessions (Slice 6) and go through the same flow — no band-aid redirect.
   useEffect(() => {
-    // Wait for auth to resolve — otherwise a brief `isDemo=false` window
-    // at mount can misfire the redirect for demo sessions.
     if (authLoading) return;
-    if (isDemo) {
-      router.replace("/home");
-      return;
-    }
     const raw = sessionStorage.getItem("pending_tryon");
     if (!raw) {
       router.replace("/brides");
@@ -58,7 +52,7 @@ export default function TryOnPage() {
       sessionStorage.removeItem("pending_tryon");
       router.replace("/brides");
     }
-  }, [authLoading, isDemo, router]);
+  }, [authLoading, router]);
 
   useEffect(() => {
     if (!pending || !salonId) return;

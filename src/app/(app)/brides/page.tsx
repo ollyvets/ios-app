@@ -9,7 +9,7 @@ import type { Bride } from "@/lib/types/database";
 
 export default function BridesListPage() {
   const router = useRouter();
-  const { user, isDemo } = useAuth();
+  const { user } = useAuth();
   const [brides, setBrides] = useState<Bride[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
@@ -37,20 +37,6 @@ export default function BridesListPage() {
     if (!q) return brides;
     return brides.filter((b) => b.name.toLowerCase().includes(q));
   }, [brides, filter]);
-
-  if (isDemo) {
-    return (
-      <>
-        <TopBar title="Brides" />
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3">
-          <div className="text-6xl text-text-tertiary">♡</div>
-          <p className="text-sm text-text-secondary max-w-[260px]">
-            Brides management is not available in demo mode.
-          </p>
-        </div>
-      </>
-    );
-  }
 
   return (
     <>

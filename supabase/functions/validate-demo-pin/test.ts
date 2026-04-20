@@ -7,6 +7,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 
 Deno.env.set("SUPABASE_URL", "https://test.supabase.co");
 Deno.env.set("SERVICE_ROLE_KEY", "test-service-role-key");
+Deno.env.set("SUPABASE_ANON_KEY", "test-anon-key");
 
 const { handler } = await import("./index.ts");
 

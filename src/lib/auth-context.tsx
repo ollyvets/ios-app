@@ -40,16 +40,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, fetchProfile]);
 
   useEffect(() => {
-    // Check for existing demo session
+    // Demo users now have real Supabase sessions (Slice 6); `demo_pin` is
+    // purely a UX flag to keep catalog/profile screens in demo mode. Both
+    // flows go through supabase.auth.getSession().
     const savedPin = sessionStorage.getItem("demo_pin");
     if (savedPin) {
       setIsDemo(true);
       setDemoPin(savedPin);
-      setLoading(false);
-      return;
     }
 
-    // Check Supabase auth session
     supabase.auth.getSession().then(({ data: { session: s } }) => {
       setSession(s);
       setUser(s?.user ?? null);
@@ -94,6 +93,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (error || !data?.valid) {
       return { error: data?.error || "Invalid PIN" };
+    }
+
+    // Slice 6: validate-demo-pin now returns real session tokens for a
+    // synthetic auth user. Install the session so every query carries
+    // auth.uid() and passes RLS. onAuthStateChange picks it up and
+    // fetches the matching salon_profiles row.
+    if (data.session?.access_token && data.session?.refresh_token) {
+      const { error: setErr } = await supabase.auth.setSession({
+        access_token: data.session.access_token,
+        refresh_token: data.session.refresh_token,
+      });
+      if (setErr) return { error: setErr.message };
     }
 
     setIsDemo(true);
