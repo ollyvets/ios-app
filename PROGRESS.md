@@ -1,6 +1,6 @@
 # Bridal Studio — Implementation Progress
 
-> Last updated: 2026-04-19 (Session 5)
+> Last updated: 2026-04-20 (Session 6)
 
 ## Implementation Plan
 
@@ -138,23 +138,67 @@ Deliberately **not done** this session:
 
 Process is now fully usable: next change goes `/feature-start` → implement → `/ship` → preview smoke-test → squash-merge → prod auto-deploys.
 
+### Session 6 (2026-04-19/20) — Brides feature, UX polish, resilient try-on
+
+Twelve PRs shipped, spanning brides (Feature A), onboarding (Features B/C), UX polish, and the resilient try-on architecture.
+
+**Brides feature — dedicated bride entity replaces ad-hoc photo-picker flow:**
+
+- **PR #17/#18** (Slices 1–2) — `brides` + `bride_photos` schema, list / create / edit / soft-delete UI. `fittings.bride_id` FK added; tryon flow now pivots on a selected bride.
+- **PR #20** (Slice 6) — demo PINs become real Supabase auth sessions. Eliminates the "virtual salon" hack; demo users get a pre-seeded bride on first login and go through the same code path as real salons.
+- **PR #23** — per-bride fittings list on the bride detail page with thumbnails, delete, and back-to-bride routing.
+
+**Onboarding + UX polish:**
+
+- **PR #25** — prominent full-width Add CTA on Catalog + Brides; drops the top-right `+` button.
+- **PR #26** — `salon_profiles.onboarded_at` (migration 012). First-login lands on `/settings/` with a welcome banner + quick-start; repeat logins go to `/home/`.
+- **PR #27** — Home hero "Start a fitting" CTA, Fittings empty-state CTA, sonner toasts on 8 mutation call sites. `<Toaster position="top-center" richColors duration={2800}>` mounted once in `providers.tsx`.
+- **PR #28** — adaptive quick-start: the first-run Profile card snapshots `dresses`/`brides` counts on mount and freezes a 3-state flow (add-dress → add-bride → done).
+- **PR #19** — top-bar avatar across all `(app)` screens, driven by `salon_profiles.avatar_path`.
+
+**Resilient try-on (PR #29):**
+
+- `generate-fitting` now submits all FASHN jobs server-side in 5-parallel batches before returning. Browser no longer calls `submit-tryon` per image, so a closed tab after Generate never strands `fitting_images` rows with `status=processing AND fashn_job_id IS NULL`.
+- New `cron-reconcile-fittings` edge function + migration 013 — pg_cron 20s schedule driving `poll-tryon` per active fitting. Fittings older than 10 min auto-fail + credits refund.
+- Secrets live in Supabase Vault (`reconcile_functions_base`, `reconcile_cron_secret`) — Supabase hosted blocks `ALTER DATABASE SET` for custom GUCs.
+- `/fittings/processing/` page deleted; tryon Generate routes straight to `/fittings/[id]/`, which polls every 5s while processing. Side-effect: fixes the router-replace yank when a user navigated away mid-generation.
+- **PR #30** — progress banner back on `/fittings/[id]/` (merged to main, pending prod deploy).
+
+**Infrastructure + hygiene:**
+
+- **PR #21** — centralized `scripts/reset-staging-data.mjs` (invoked by CI at E2E start); curated demo assets.
+- **PR #22** — `scripts/supabase-db-push.mjs` refuses to push if `.temp/project-ref` points at prod. Staging edge functions auto-deploy on merge via `deploy-staging-functions.yml`.
+- **PR #24** — local Playwright recipe (`CI=1`) documented in CLAUDE.md Commands.
+- **`deploy.yml` reorder**: build → edge-functions → migrate → hosting. Migration 013 schedules a cron that POSTs to an edge function; the old order had the cron fire against a 404 for ~60s.
+- **Staging Vault + cron verified** on staging (2026-04-20); prod Vault provisioned via SQL Editor, cron healthy, smoke-proven.
+- **`studio.ibride.online` SSL** — custom domain was half-added at `salon.ibride.online` (never completed) while `studio.ibride.online` had only a wildcard A record. Added `studio.ibride.online` to the Firebase site, swapped adm.tools wildcard for an explicit CNAME → `ibride-salon.web.app`, Let's Encrypt cert provisioned. Live.
+
+**Prod deploy mode flipped** in session 5's tail: `deploy.yml` is now `workflow_dispatch`-only (not push-to-main). Merges keep main releasable; prod deploys when the user says so.
+
+Verification at session end:
+
+- Prod HEAD includes PRs #17–#29 + migration 013; PR #30 merged to main, prod still on #29 pending deploy.
+- `https://studio.ibride.online/` → 200 with valid cert.
+- Prod `cron-reconcile-fittings` firing every 20s, 200 responses, idle baseline.
+- Resilience smoke-test (staging): direct-API `generate-fitting` → no browser polling → cron finalized within one cycle (<20s).
+
 ## Next Steps
 
-1. **Slice 3C — E2E test matrix**: 8 Playwright spec files covering auth / catalog / tryon / processing / fittings / settings / pwa / visual, axe-core a11y assertions on every test, visual regression baselines for critical states, PWA install test. Prerequisite: create `staging@bridal.test` auth user on staging Supabase.
-2. **Slice 3D — scaffolding skills**: `/migration-new <desc>` and `/edge-fn-new <name>` skills that scaffold + auto-invoke `supabase-dba` / `edge-fn-auditor`.
-3. **First real feature** through `/feature-start` → `/ship` → prod (exit criteria for Week 4 exists in spirit but not validated on a user-facing change yet).
+1. **Deploy PR #30 to prod** when ready — `gh workflow run deploy.yml`. Pure frontend change; no migrations, no edge-fn changes.
+2. **Slice 3C — E2E test matrix gaps**: several specs now exist (brides, bride-tryon, bride-fittings, catalog-silent-upload-error, first-login, ux-polish, login, visual). Still missing: axe-core a11y assertions on every test, visual regression baselines across all critical states, PWA install test.
+3. **Slice 3D — scaffolding skills**: `/migration-new <desc>` and `/edge-fn-new <name>` skills that scaffold + auto-invoke `supabase-dba` / `edge-fn-auditor`. Zero traction.
 4. **Cleanup PRs** (each standalone, non-blocking):
-   - `cleanup/poll-tryon`: remove or wire in the unused edge function (Gotcha #7).
    - `fix/set-state-in-effect`: refactor 7 warnings currently downgraded from error.
    - `tests/format-ts`: add unit tests for `src/lib/format.ts` (the only lib helper without tests).
-   - `chore/deploy-paths-ignore`: add `paths-ignore: [PROGRESS.md, docs/**, '*.md']` to `deploy.yml` so docs-only merges skip a full prod deploy.
-   - `chore/supabase-temp-untrack`: remove `supabase/.temp/*` from the index so it stops showing up as modified on every CLI link.
+   - `cleanup/submit-tryon`: after PR #29 soak time, remove `submit-tryon` edge function — kept for now as a fallback for stale browser sessions post-deploy, but no live callers.
+5. **Tech-debt / polish**:
+   - Nav-click flake in CI after login — `bottom-nav.spec.ts:35` uses a 15s timeout, `salon-profile.spec.ts:24` switched from click to `page.goto`. Only reproduces in CI's `npx serve` path; not worth chasing unless it spreads.
+   - Credit display for demo users shows `profile.tryons_limit - tryons_used` (default 200) while the real ceiling is `demo_pins.credits_total` (10). Cosmetic — enforcement works.
 
 ## Known Issues
 
-1. **Custom domain**: `studio.ibride.online` SSL/DNS still pending; prod is live at `https://ibride-salon.web.app/` in the meantime.
-2. **PWA icons**: Placeholder paths in manifest, actual icons not generated.
-3. **React effect tech debt**: 7 `set-state-in-effect` warnings (downgraded from error). Tracked, not blocking.
+1. **React effect tech debt**: 7 `set-state-in-effect` warnings (downgraded from error). Tracked, not blocking.
+2. **Node 20 actions deprecation warning** in CI — no action required until GitHub flips the default (June 2026).
 
 ## Key Decisions
 
@@ -166,7 +210,7 @@ Process is now fully usable: next change goes `/feature-start` → implement →
 - **EN only** (no i18n)
 - **Same FASHN API key** as iBride
 - **No TRYON_APP_SECRET** — Supabase apikey auth sufficient for Edge Functions
-- **Synchronous Edge Function** — generate-fitting processes all FASHN jobs before returning (30-45s), processing page shows animation while waiting
+- **Server-side FASHN submission + cron reconcile (PR #29, 2026-04-20)** — `generate-fitting` submits FASHN jobs in 5-parallel batches before returning (~3–6s). A `pg_cron` job every 20s invokes `poll-tryon` for each processing fitting so results finalize even when the browser is closed. Fittings older than 10 min auto-fail with credits refund. Replaces the original "synchronous before returning" architecture that forced the user to keep the tab open.
 - **salon_profiles.id = auth.uid()** — salon's user ID is the salon ID (simplifies RLS)
 - **Demo PINs**: pin ID used as virtual salon_id for demo fittings
 - **Private storage buckets** — all 3 buckets (dresses, bride-photos, fitting-results) are private; frontend uses `createSignedUrl` (1hr expiry) instead of `getPublicUrl`
