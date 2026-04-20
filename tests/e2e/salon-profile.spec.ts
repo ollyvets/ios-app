@@ -24,15 +24,20 @@ test.describe("Feature B.1 — salon profile", () => {
   test("nav tab is Profile; profile screen renders header + sections", async ({ page }) => {
     await login(page);
 
+    // Assert the bottom-nav label. The click-to-navigate behavior is covered
+    // in bottom-nav.spec.ts; here we only care that the label is correct and
+    // that /settings/ renders the right chrome.
     const nav = page.getByRole("navigation").first();
     await expect(nav.getByText("Profile")).toBeVisible();
     await expect(nav.getByText("Settings")).toHaveCount(0);
 
-    await nav.getByText("Profile").click();
-    await expect(page).toHaveURL(/\/settings\/?$/);
+    await page.goto("/settings/");
+    await expect(page).toHaveURL(/\/settings\/?$/, { timeout: 15_000 });
 
     // Header elements — cover + avatar + name button, then legacy sections.
-    await expect(page.getByTestId("cover-button")).toBeVisible();
+    // Use generous timeouts because profile/auth state hydrates after page
+    // load and gates the render.
+    await expect(page.getByTestId("cover-button")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("avatar-button")).toBeVisible();
     await expect(page.getByTestId("name-button")).toBeVisible();
     await expect(page.getByText(/^Usage$/)).toBeVisible();

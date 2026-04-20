@@ -8,6 +8,7 @@ export type SalonProfile = {
   cover_path: string | null;
   tryons_limit: number;
   tryons_used: number;
+  onboarded_at: string | null;
   created_at: string;
 };
 
@@ -85,6 +86,7 @@ export type Database = {
           cover_path?: string | null;
           tryons_limit: number;
           tryons_used: number;
+          onboarded_at?: string | null;
         };
         Update: {
           salon_name?: string;
@@ -92,6 +94,7 @@ export type Database = {
           cover_path?: string | null;
           tryons_limit?: number;
           tryons_used?: number;
+          onboarded_at?: string | null;
         };
         Relationships: [];
       };

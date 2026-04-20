@@ -19,12 +19,14 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
-    const { error: err } = await signIn(email, password);
+    const { error: err, onboarded } = await signIn(email, password);
     if (err) {
       setError("Incorrect login or password.");
       setLoading(false);
     } else {
-      router.replace("/home");
+      // First-time users land on Profile for a brief welcome + salon setup;
+      // repeat users go straight to Home.
+      router.replace(onboarded ? "/home" : "/settings");
     }
   };
 

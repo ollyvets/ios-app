@@ -8,7 +8,8 @@ import { TopBar } from "@/components/ui/top-bar";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
-import { Pencil, Camera } from "lucide-react";
+import { StickyAddCTA } from "@/components/sticky-add-cta";
+import { Pencil, Camera, Sparkles, ArrowRight } from "lucide-react";
 
 const NAME_MIN = 1;
 const NAME_MAX = 80;
@@ -39,6 +40,13 @@ export default function ProfilePage() {
   const [savingName, setSavingName] = useState(false);
 
   const [logoutModal, setLogoutModal] = useState(false);
+  const [finishingOnboarding, setFinishingOnboarding] = useState(false);
+
+  // `isFirstRun` freezes on the *initial* value of onboarded_at so the
+  // welcome banner + Continue CTA don't disappear mid-screen when we stamp
+  // onboarded_at on the Continue-to-Home tap. The effect below captures it
+  // once the profile first loads.
+  const [isFirstRun, setIsFirstRun] = useState<boolean | null>(null);
 
   const avatarRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
@@ -84,9 +92,34 @@ export default function ProfilePage() {
     };
   }, [profile?.cover_path]);
 
+  // Freeze the first-run decision when the profile first loads. After
+  // Continue-to-Home stamps onboarded_at, the banner stays hidden on
+  // subsequent visits without this snapshot flickering during the stamp.
+  useEffect(() => {
+    if (isFirstRun === null && profile) {
+      setIsFirstRun(!profile.onboarded_at);
+    }
+  }, [profile, isFirstRun]);
+
   const handleLogout = async () => {
     await signOut();
     router.replace("/login");
+  };
+
+  const handleContinueToHome = async () => {
+    if (!profile) return;
+    setFinishingOnboarding(true);
+    // Stamp onboarded_at even if the UPDATE fails — we'd rather skip the
+    // banner next time than loop the user through it on a transient error.
+    const { error } = await supabase
+      .from("salon_profiles")
+      .update({ onboarded_at: new Date().toISOString() })
+      .eq("id", profile.id);
+    if (error) {
+      console.warn("Failed to stamp onboarded_at, continuing anyway:", error.message);
+    }
+    await refreshProfile();
+    router.replace("/home");
   };
 
   const openNameModal = () => {
@@ -237,7 +270,26 @@ export default function ProfilePage() {
         data-testid="cover-input"
       />
 
-      <div className="flex-1 overflow-y-auto scrollbar-hide">
+      <div
+        className={`flex-1 overflow-y-auto scrollbar-hide ${isFirstRun ? "pb-24" : ""}`}
+        data-testid="profile-scroll"
+      >
+        {isFirstRun && (
+          <div
+            data-testid="welcome-banner"
+            className="m-4 p-4 rounded-[var(--radius-card)] border border-accent/25 bg-gradient-to-br from-accent-light to-[#f6e6e3] flex gap-3"
+          >
+            <Sparkles size={22} className="text-accent shrink-0 mt-0.5" />
+            <div>
+              <p className="text-[14px] font-bold text-text-primary">Welcome to Bridal Studio</p>
+              <p className="text-[12px] text-text-secondary leading-relaxed mt-1">
+                Let&apos;s get you set up — add a salon name, upload a cover, and add your first
+                dress so you can start try-ons.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Cover */}
         <button
           onClick={() => coverRef.current?.click()}
@@ -316,8 +368,37 @@ export default function ProfilePage() {
         )}
 
         <div className="px-4">
+          {isFirstRun && (
+            <>
+              <p className="text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 mt-2">
+                Quick start
+              </p>
+              <button
+                onClick={() => router.push("/catalog")}
+                data-testid="first-run-add-dress"
+                aria-label="Add your first dress"
+                className="w-full bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3.5 mb-1 flex items-center gap-3.5 cursor-pointer border-none text-left active:scale-[0.99] transition-transform"
+              >
+                <div className="w-[52px] h-[52px] rounded-xl bg-gradient-to-br from-accent-light to-[#dcc5c3] text-accent flex items-center justify-center text-2xl shrink-0">
+                  👗
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-bold text-text-primary">Add your first dress</p>
+                  <p className="text-[12px] text-text-secondary leading-relaxed mt-0.5">
+                    Upload a dress photo so you can generate try-ons for brides.
+                  </p>
+                </div>
+                <span className="w-8 h-8 rounded-full bg-accent text-white flex items-center justify-center shrink-0">
+                  <ArrowRight size={16} />
+                </span>
+              </button>
+            </>
+          )}
+
           {/* Usage */}
-          <p className="text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 mt-2">
+          <p
+            className={`text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 ${isFirstRun ? "mt-5" : "mt-2"}`}
+          >
             Usage
           </p>
           <div className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4 mb-1">
@@ -365,6 +446,16 @@ export default function ProfilePage() {
           <p className="text-xs text-text-tertiary text-center mt-6 pb-2">Version 1.0.0 MVP</p>
         </div>
       </div>
+
+      {isFirstRun && (
+        <StickyAddCTA
+          onClick={handleContinueToHome}
+          label="Continue to Home"
+          icon={<ArrowRight size={18} />}
+          testId="continue-to-home"
+          disabled={finishingOnboarding}
+        />
+      )}
 
       <Modal
         open={nameOpen}

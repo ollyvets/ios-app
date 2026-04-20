@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wireframes — First-login onboarding</title>
+    <style>
+      :root {
+        --bg: #faf9f7;
+        --surface: #ffffff;
+        --accent: #c9847f;
+        --accent-light: #f0e0de;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b6b6b;
+        --text-tertiary: #a0a0a0;
+        --border: #e8e4e0;
+        --danger: #d94f4f;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+        --radius-card: 16px;
+        --radius-btn: 12px;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ece9e4;
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1 {
+        text-align: center;
+        font-size: 14px;
+        color: #555;
+        margin: 24px 0 8px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      p.intro {
+        text-align: center;
+        color: #777;
+        font-size: 13px;
+        max-width: 720px;
+        margin: 0 auto 32px;
+        padding: 0 16px;
+        line-height: 1.55;
+      }
+      .gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 48px;
+        justify-content: center;
+        padding: 16px 16px 80px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .phone {
+        width: 320px;
+        height: 680px;
+        background: var(--bg);
+        border-radius: 32px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .phone-label {
+        position: absolute;
+        top: -22px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #888;
+        text-transform: uppercase;
+      }
+      .topbar {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 16px;
+        font-weight: 700;
+        gap: 8px;
+      }
+      .topbar .title {
+        flex: 1;
+      }
+      .avatar-round {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #d4c8c4;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .scroll {
+        flex: 1;
+        overflow-y: auto;
+      }
+      .scroll.with-cta {
+        padding-bottom: 88px;
+      }
+
+      /* Welcome banner */
+      .welcome {
+        margin: 14px;
+        padding: 14px 16px;
+        border-radius: var(--radius-card);
+        background: linear-gradient(135deg, var(--accent-light), #f6e6e3);
+        border: 1px solid rgba(201, 132, 127, 0.25);
+        display: flex;
+        gap: 12px;
+      }
+      .welcome .spark {
+        font-size: 22px;
+        line-height: 1;
+        margin-top: 2px;
+      }
+      .welcome .title {
+        font-size: 14px;
+        font-weight: 700;
+        margin: 0 0 4px;
+      }
+      .welcome .body {
+        font-size: 12px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        margin: 0;
+      }
+
+      /* Cover + avatar + name header (mirrors the real settings page) */
+      .cover {
+        height: 110px;
+        background: linear-gradient(135deg, #d9c7c3 0%, #c1a59f 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 12px;
+        gap: 6px;
+      }
+      .avatar-band {
+        padding: 0 16px;
+        margin-top: -46px;
+        display: flex;
+        align-items: end;
+      }
+      .big-avatar {
+        width: 92px;
+        height: 92px;
+        border-radius: 50%;
+        border: 4px solid var(--surface);
+        background: var(--accent-light);
+        color: var(--accent);
+        font-size: 26px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: var(--shadow-card);
+        position: relative;
+      }
+      .big-avatar .pencil {
+        position: absolute;
+        bottom: 3px;
+        right: 3px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-primary);
+      }
+      .name-row {
+        padding: 12px 16px 8px;
+      }
+      .name-row .name {
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .name-row .sub {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 3px;
+      }
+
+      /* Section label */
+      .section-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+        font-weight: 700;
+        margin: 14px 16px 8px;
+      }
+
+      /* Card rows (for Usage, Support, etc.) */
+      .card {
+        margin: 0 16px 10px;
+        background: var(--surface);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+        padding: 14px 16px;
+      }
+      .card .meta {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .card .bar {
+        height: 6px;
+        background: var(--border);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .card .bar > span {
+        display: block;
+        width: 4%;
+        height: 100%;
+        background: var(--accent);
+        border-radius: 3px;
+      }
+      .card .left {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 6px;
+      }
+
+      /* Quick-action Add dress card (first-run only) */
+      .quick-action {
+        margin: 0 16px 10px;
+        background: var(--surface);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .quick-action .thumb {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent-light), #dcc5c3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: var(--accent);
+        flex-shrink: 0;
+      }
+      .quick-action .text {
+        flex: 1;
+        min-width: 0;
+      }
+      .quick-action .t1 {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .quick-action .t2 {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+        line-height: 1.4;
+      }
+      .quick-action .go {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      /* Simple settings row */
+      .row {
+        display: flex;
+        align-items: center;
+        padding: 12px 14px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .row + .row {
+        border-top: 1px solid var(--border);
+      }
+      .row .l {
+        flex: 1;
+      }
+      .row .v {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .row .danger {
+        color: var(--danger);
+      }
+
+      /* Sticky CTA above bottom nav */
+      .cta-dock {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 58px;
+        padding: 14px 14px 12px;
+        background: linear-gradient(180deg, rgba(250, 249, 247, 0) 0%, var(--bg) 35%);
+        pointer-events: none;
+      }
+      .primary {
+        width: 100%;
+        height: 48px;
+        border: none;
+        border-radius: var(--radius-btn);
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 6px 18px rgba(201, 132, 127, 0.35);
+        pointer-events: auto;
+      }
+
+      /* Bottom nav */
+      .bottom-nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 58px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        justify-items: center;
+        font-size: 10px;
+        color: var(--text-tertiary);
+      }
+      .bottom-nav .item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .bottom-nav .item .ico {
+        font-size: 16px;
+      }
+      .bottom-nav .item.active {
+        color: var(--accent);
+      }
+
+      .note {
+        font-size: 12px;
+        color: #666;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        max-width: 320px;
+        margin: 12px auto 0;
+        line-height: 1.5;
+      }
+      .note b {
+        color: #111;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>First-login onboarding</h1>
+    <p class="intro">
+      New salons land on <b>Profile</b> instead of Home on first login. Welcome banner + a single
+      <b>Add your first dress</b> quick-action; <b>Continue to Home</b> CTA docks above the nav. We
+      stamp <code>onboarded_at = NOW()</code> on first load so the second login (and every one
+      after) routes straight to Home like today.
+    </p>
+
+    <div class="gallery">
+      <!-- A. First-time Profile -->
+      <div class="col">
+        <div class="phone">
+          <div class="phone-label">A · first-time user lands here</div>
+          <div class="topbar">
+            <span class="title">Profile</span>
+            <span class="avatar-round">N</span>
+          </div>
+
+          <div class="scroll with-cta">
+            <div class="welcome">
+              <span class="spark">✨</span>
+              <div>
+                <div class="title">Welcome to Bridal Studio</div>
+                <div class="body">
+                  Let's get you set up — add a salon name, upload a cover, and add your first dress
+                  so you can start try-ons.
+                </div>
+              </div>
+            </div>
+
+            <div class="cover">📷 Tap to add cover photo</div>
+            <div class="avatar-band">
+              <div class="big-avatar">
+                S
+                <span class="pencil">✎</span>
+              </div>
+            </div>
+
+            <div class="name-row">
+              <div class="name">Your salon ✎</div>
+              <div class="sub">30 try-ons · 0 used</div>
+            </div>
+
+            <div class="section-label">Quick start</div>
+            <div class="quick-action">
+              <div class="thumb">👗</div>
+              <div class="text">
+                <div class="t1">Add your first dress</div>
+                <div class="t2">Upload a dress photo so you can generate try-ons for brides.</div>
+              </div>
+              <div class="go">＋</div>
+            </div>
+
+            <div class="section-label">Usage</div>
+            <div class="card">
+              <div class="meta">Used: 0 of 30</div>
+              <div class="bar"><span></span></div>
+              <div class="left">Try-ons left: 30</div>
+            </div>
+
+            <div class="section-label">Account</div>
+            <div class="card" style="padding: 0">
+              <div class="row"><span class="l danger">Log Out</span></div>
+            </div>
+          </div>
+
+          <div class="cta-dock">
+            <button class="primary">Continue to Home</button>
+          </div>
+
+          <div class="bottom-nav">
+            <div class="item"><span class="ico">⌂</span>Home</div>
+            <div class="item"><span class="ico">🛍</span>Catalog</div>
+            <div class="item"><span class="ico">♡</span>Brides</div>
+            <div class="item"><span class="ico">✨</span>Fittings</div>
+            <div class="item active"><span class="ico">☺</span>Profile</div>
+          </div>
+        </div>
+        <div class="note">
+          <b>A.</b> Login redirects here only when <code>salon_profiles.onboarded_at IS NULL</code>.
+          The welcome banner + Quick-start <b>Add your first dress</b> shortcut +
+          <b>Continue to Home</b> CTA all disappear on subsequent logins. The
+          <b>Add dress</b> quick-action taps the same file picker as Catalog, and navigates to
+          <code>/catalog/</code> so the upload continues there.
+        </div>
+      </div>
+
+      <!-- B. Regular Profile -->
+      <div class="col">
+        <div class="phone">
+          <div class="phone-label">B · repeat user (unchanged)</div>
+          <div class="topbar">
+            <span class="title">Profile</span>
+            <span class="avatar-round">S</span>
+          </div>
+
+          <div class="scroll">
+            <div class="cover">📷 Tap to add cover photo</div>
+            <div class="avatar-band">
+              <div class="big-avatar">
+                S
+                <span class="pencil">✎</span>
+              </div>
+            </div>
+
+            <div class="name-row">
+              <div class="name">Studio Rosa ✎</div>
+              <div class="sub">30 try-ons · 14 used</div>
+            </div>
+
+            <div class="section-label">Usage</div>
+            <div class="card">
+              <div class="meta">Used: 14 of 30</div>
+              <div class="bar"><span style="width: 46%"></span></div>
+              <div class="left">Try-ons left: 16</div>
+            </div>
+
+            <div class="section-label">Support</div>
+            <div class="card" style="padding: 0">
+              <div class="row">
+                <span class="l">Email Support</span>
+                <span class="v">support@ibride.online</span>
+              </div>
+            </div>
+
+            <div class="section-label">Account</div>
+            <div class="card" style="padding: 0">
+              <div class="row"><span class="l danger">Log Out</span></div>
+            </div>
+          </div>
+
+          <div class="bottom-nav">
+            <div class="item"><span class="ico">⌂</span>Home</div>
+            <div class="item"><span class="ico">🛍</span>Catalog</div>
+            <div class="item"><span class="ico">♡</span>Brides</div>
+            <div class="item"><span class="ico">✨</span>Fittings</div>
+            <div class="item active"><span class="ico">☺</span>Profile</div>
+          </div>
+        </div>
+        <div class="note">
+          <b>B.</b> Once <code>onboarded_at IS NOT NULL</code>, the welcome banner, Quick-start Add
+          dress card, and Continue-to-Home CTA are hidden. Login routes to
+          <code>/home/</code> directly.
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

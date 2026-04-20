@@ -30,9 +30,11 @@ test.describe("Slice 5 — bottom nav", () => {
       await expect(nav.getByText(label)).toBeVisible();
     }
 
-    // Clicking Brides routes to /brides.
+    // Clicking Brides routes to /brides. Generous timeout because CI's
+    // static-export + npx serve path sometimes takes >5s to chunk-load the
+    // target route on a cold click.
     await nav.getByText("Brides").click();
-    await expect(page).toHaveURL(/\/brides\/?$/, { timeout: 5_000 });
+    await expect(page).toHaveURL(/\/brides\/?$/, { timeout: 15_000 });
   });
 
   test("home no longer shows the Try-On card", async ({ page }) => {

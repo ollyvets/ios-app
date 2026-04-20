@@ -113,13 +113,15 @@ if (apply) {
     }
   }
 
-  // Reset usage counter so the smoke-test sees a fresh credit balance.
+  // Reset usage counter so the smoke-test sees a fresh credit balance. Also
+  // re-stamp onboarded_at so the default staging state routes to /home on
+  // login — `first-login.spec.ts` flips it to NULL inside its own test.
   const { error: profileErr } = await admin
     .from("salon_profiles")
-    .update({ tryons_used: 0 })
+    .update({ tryons_used: 0, onboarded_at: new Date().toISOString() })
     .eq("id", salonId);
   if (profileErr) console.warn("[reset] salon_profiles reset:", profileErr.message);
-  else console.log("[reset] salon_profiles.tryons_used = 0");
+  else console.log("[reset] salon_profiles.tryons_used = 0, onboarded_at = now()");
 }
 
 // 3. Storage: list recursively + remove.

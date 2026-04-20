@@ -12,7 +12,10 @@ interface AuthState {
   loading: boolean;
   isDemo: boolean;
   demoPin: string | null;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string
+  ) => Promise<{ error: string | null; onboarded: boolean }>;
   signOut: () => Promise<void>;
   enterDemo: (pin: string) => Promise<{ error: string | null }>;
   refreshProfile: () => Promise<void>;
@@ -74,8 +77,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchProfile]);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error?.message ?? null };
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
+      // Default onboarded=true so an auth failure never accidentally strands
+      // the user on /settings — the login page only honors onboarded when
+      // error is null anyway.
+      return { error: error?.message ?? "Sign-in failed", onboarded: true };
+    }
+    // Fetch onboarded_at inline so the caller can route deterministically.
+    // The AuthProvider's onAuthStateChange listener will re-fetch and set
+    // the full profile into React state moments later.
+    const { data: prof } = await supabase
+      .from("salon_profiles")
+      .select("onboarded_at")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    return { error: null, onboarded: !!prof?.onboarded_at };
   };
 
   const signOut = async () => {
