@@ -49,25 +49,9 @@ jobs:
           path: out/
           retention-days: 3
 
-  migrate:
-    name: Push DB migrations (prod)
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Link and push migrations
-        run: |
-          supabase link --project-ref "$PROD_SUPABASE_REF"
-          supabase db push
-
   edge-functions:
     name: Deploy edge functions (prod)
-    needs: migrate
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,9 +67,27 @@ jobs:
           supabase link --project-ref "$PROD_SUPABASE_REF"
           supabase functions deploy --project-ref "$PROD_SUPABASE_REF" --no-verify-jwt
 
+  migrate:
+    name: Push DB migrations (prod)
+    # Runs AFTER edge functions so any migration that schedules a pg_cron job
+    # (e.g. 013_reconcile_cron.sql) fires against an already-deployed endpoint.
+    needs: edge-functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Link and push migrations
+        run: |
+          supabase link --project-ref "$PROD_SUPABASE_REF"
+          supabase db push
+
   hosting:
     name: Deploy to Firebase Hosting (live)
-    needs: edge-functions
+    needs: migrate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

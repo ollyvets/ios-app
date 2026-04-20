@@ -33,6 +33,7 @@ export default function TryOnPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const [lowCreditsModal, setLowCreditsModal] = useState(false);
   const [noCreditsModal, setNoCreditsModal] = useState(false);
 
@@ -121,19 +122,32 @@ export default function TryOnPage() {
 
     setGenerating(true);
 
-    sessionStorage.setItem(
-      "pending_generation",
-      JSON.stringify({
+    // Server-side FASHN submission: generate-fitting now creates the fitting
+    // row + fitting_images rows AND submits all FASHN jobs before returning.
+    // Browser's only remaining job is to poll the fitting-details page for
+    // completion (resume polling survives tab close; the reconcile cron is the
+    // server-side safety net).
+    const { data, error: fnError } = await supabase.functions.invoke("generate-fitting", {
+      body: {
         salon_id: salonId,
         bride_id: pending.bride_id,
         bride_photo_path: pending.bride_photo_path,
         dress_ids: Array.from(selected),
         demo_pin: demoPin,
-      })
-    );
-    sessionStorage.removeItem("pending_tryon");
+      },
+    });
 
-    router.replace("/fittings/processing");
+    if (fnError || data?.error || !data?.fitting_id) {
+      setGenerating(false);
+      setGenerateError(
+        data?.error || fnError?.message || "Something went wrong. Please try again."
+      );
+      return;
+    }
+
+    sessionStorage.removeItem("pending_tryon");
+    sessionStorage.setItem("fitting_origin", "bride");
+    router.replace(`/fittings/${data.fitting_id}/`);
   };
 
   const canGenerate = !!pending && selected.size > 0;
@@ -229,6 +243,11 @@ export default function TryOnPage() {
             </p>
 
             <div className="mt-6">
+              {generateError && (
+                <div className="mb-3 rounded-xl bg-[#fff0ef] border border-[#f0c2bf] px-3.5 py-2.5 text-[13px] text-[#8a2a25] leading-relaxed">
+                  {generateError}
+                </div>
+              )}
               <Button
                 onClick={handleGenerate}
                 disabled={!canGenerate || generating}

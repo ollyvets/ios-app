@@ -21,7 +21,7 @@ function useFittingId() {
 }
 
 // Consumes the fitting_origin hint set by the caller (bride detail page or
-// /fittings/processing). sessionStorage rather than a query string because
+// tryon Generate). sessionStorage rather than a query string because
 // `serve --trailing-slash` strips the query on normalization in CI, so
 // `?from=bride` never survives the round trip through the static export.
 function useFittingOrigin() {

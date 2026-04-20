@@ -1,10 +1,13 @@
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
+import { fashnRun } from "../_shared/fashn.ts";
 import { createServiceClient, createUserClient } from "../_shared/supabase-client.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
+const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SIGNED_URL_EXPIRY = 600; // 10 min
+const FASHN_BATCH_SIZE = 5; // parallel FASHN /run calls per batch
 
 interface RequestBody {
   salon_id: string | null;
@@ -185,8 +188,8 @@ export const handler = async (req: Request): Promise<Response> => {
       return json({ error: "Failed to get bride photo URL", fitting_id: fittingId }, 200, origin);
     }
 
-    // 8. Build response — mark images with missing URLs as failed immediately
-    const imagePayloads = [];
+    // 8. Resolve garment URLs; mark images with missing URLs as failed.
+    const submittable: { fittingImageId: string; garmentUrl: string }[] = [];
     for (const img of images) {
       const garmentUrl = dressUrlMap.get(img.dress_id) || null;
       if (!garmentUrl) {
@@ -195,33 +198,53 @@ export const handler = async (req: Request): Promise<Response> => {
           .update({ status: "failed", error_message: "Dress image not found in storage" })
           .eq("id", img.id);
       } else {
-        imagePayloads.push({
-          fitting_image_id: img.id,
-          dress_id: img.dress_id,
-          garment_url: garmentUrl,
-        });
+        submittable.push({ fittingImageId: img.id, garmentUrl });
       }
     }
 
-    // If ALL images failed at URL stage, finalize fitting now
-    if (imagePayloads.length === 0) {
+    // If ALL images failed at URL stage, finalize fitting now and return.
+    if (submittable.length === 0) {
       await serviceClient
         .from("fittings")
         .update({ status: "failed", error_message: "No valid dress images found" })
         .eq("id", fittingId);
+      return json({ fitting_id: fittingId }, 200, origin);
     }
 
-    return json(
-      {
-        fitting_id: fittingId,
-        bride_photo_url: bridePhotoUrl,
-        salon_id: salonId,
-        demo_pin: demo_pin || null,
-        images: imagePayloads,
-      },
-      200,
-      origin
-    );
+    // 9. Submit FASHN jobs server-side in parallel batches. Per-image failure
+    // flips that row to `failed` but does not fail the whole fitting. Finalization
+    // (status transitions, credit refunds for failed rows) happens in poll-tryon,
+    // which fitting-details polls on mount and the reconcile cron invokes.
+    for (let i = 0; i < submittable.length; i += FASHN_BATCH_SIZE) {
+      const batch = submittable.slice(i, i + FASHN_BATCH_SIZE);
+      await Promise.all(
+        batch.map(async ({ fittingImageId, garmentUrl }) => {
+          try {
+            const { id: fashnJobId } = await fashnRun({
+              garmentUrl,
+              brideUrl: bridePhotoUrl,
+              apiKey: FASHN_API_KEY,
+            });
+            await serviceClient
+              .from("fitting_images")
+              .update({ fashn_job_id: fashnJobId })
+              .eq("id", fittingImageId);
+          } catch (err) {
+            const errorMsg = err instanceof Error ? err.message : String(err);
+            await serviceClient
+              .from("fitting_images")
+              .update({
+                status: "failed",
+                error_message: errorMsg,
+                completed_at: new Date().toISOString(),
+              })
+              .eq("id", fittingImageId);
+          }
+        })
+      );
+    }
+
+    return json({ fitting_id: fittingId }, 200, origin);
   } catch (err) {
     console.error("generate-fitting error:", err);
     return json({ error: "Internal server error" }, 200, getAllowedOrigin(req));

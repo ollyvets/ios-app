@@ -29,7 +29,7 @@ async function softDeleteBrideByName(page: Page, name: string) {
 test.describe("Slice 4 — tryon started from bride page", () => {
   test.skip(!haveCreds, "STAGING_TEST_USER_EMAIL / _PASSWORD not set");
 
-  test("bride → upload photo → Try on dresses → pick → processing", async ({ page }) => {
+  test("bride → upload photo → Try on dresses → pick → fitting-details", async ({ page }) => {
     const unique = `E2E-fit-${Date.now()}`;
 
     // Always try to clean up, even on early failure. Uses the unique tag
@@ -85,10 +85,13 @@ test.describe("Slice 4 — tryon started from bride page", () => {
       await expect(firstDress).toBeVisible({ timeout: 10_000 });
       await firstDress.click();
 
-      // 6. Generate → processing. Don't wait through FASHN mock; the URL
-      //    transition is the assertion for this slice.
+      // 6. Generate → fitting-details. generate-fitting now submits FASHN
+      //    jobs server-side before returning, so the URL lands directly on
+      //    the fitting detail page (no /fittings/processing/ screen anymore).
+      //    Bumped timeout to 15s: server-side FASHN submission adds up to a
+      //    few seconds on top of the original navigation budget.
       await page.getByRole("button", { name: /^Generate/ }).click();
-      await expect(page).toHaveURL(/\/fittings\/processing\/?$/, { timeout: 8_000 });
+      await expect(page).toHaveURL(/\/fittings\/[0-9a-f-]+\/?$/, { timeout: 15_000 });
     } finally {
       await softDeleteBrideByName(page, unique).catch(() => {
         // best-effort — /ship runs reset:staging before the preview smoke-test,

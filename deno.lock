@@ -104,6 +104,7 @@
         "npm:react-dom@19.2.4",
         "npm:react@19.2.4",
         "npm:serve@^14.2.6",
+        "npm:sonner@^2.0.7",
         "npm:tailwindcss@4",
         "npm:typescript@5",
         "npm:vitest@^4.1.4"
