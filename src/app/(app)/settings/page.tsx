@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { TopBar } from "@/components/ui/top-bar";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { compressImage, pickExtension } from "@/lib/compress";
+import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
 import { Pencil, Camera } from "lucide-react";
 
 const NAME_MIN = 1;
@@ -129,14 +129,11 @@ export default function ProfilePage() {
       const oldPath = isAvatar ? profile.avatar_path : profile.cover_path;
       try {
         const compressed = await compressImage(file);
-        const ext = pickExtension(file.name);
-        const newPath = `${salonId}/${kind}-${crypto.randomUUID()}.${ext}`;
+        const newPath = `${salonId}/${kind}-${crypto.randomUUID()}.${UPLOAD_EXT}`;
 
         const { error: uploadErr } = await supabase.storage
           .from("salon-assets")
-          .upload(newPath, compressed, {
-            contentType: compressed.type || "image/jpeg",
-          });
+          .upload(newPath, compressed, { contentType: UPLOAD_MIME });
         if (uploadErr) throw uploadErr;
 
         const { error: updateErr } = await supabase

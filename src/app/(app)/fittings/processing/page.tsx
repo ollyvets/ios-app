@@ -84,7 +84,8 @@ export default function ProcessingPage() {
           setProgress({ completed: pollData.completed, failed: pollData.failed, total });
 
           if (pollData.processing === 0) {
-            router.replace(`/fittings/${fittingId}`);
+            sessionStorage.setItem("fitting_origin", "bride");
+            router.replace(`/fittings/${fittingId}/`);
             return;
           }
         }
@@ -93,7 +94,8 @@ export default function ProcessingPage() {
       }
 
       // Timed out — send user to results page anyway
-      router.replace(`/fittings/${fittingId}`);
+      sessionStorage.setItem("fitting_origin", "bride");
+      router.replace(`/fittings/${fittingId}/`);
     })();
   }, [router]);
 

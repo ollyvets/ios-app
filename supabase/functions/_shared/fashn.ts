@@ -71,9 +71,17 @@ export async function fashnStatus(
         const composited = await fashnMockComposite(brideUrlForMock, dressUrlForMock);
         return { status: "completed", outputUrl: composited };
       } catch (err) {
-        // Safe fallback: if image decoding or imagescript fails for any reason,
-        // still return something so the pipeline completes. Staging only.
-        console.warn("fashnMockComposite failed, echoing bride photo:", err);
+        // Staging only: if imagescript can't decode a JPEG variant (progressive,
+        // CMYK, odd markers), we still return *something* so the pipeline
+        // completes. Structured log so we can see which file breaks.
+        const details = {
+          jobId,
+          err: err instanceof Error ? err.message : String(err),
+          stack: err instanceof Error ? err.stack : undefined,
+          bride_url: truncateUrl(brideUrlForMock),
+          dress_url: truncateUrl(dressUrlForMock),
+        };
+        console.error("fashnMockComposite failed — echoing bride photo:", JSON.stringify(details));
       }
     }
     return { status: "completed", outputUrl: brideUrlForMock };
@@ -120,4 +128,12 @@ async function fashnMockComposite(brideUrl: string, dressUrl: string): Promise<s
 
   const out = await bride.encode();
   return `data:image/png;base64,${encodeBase64(out)}`;
+}
+
+// Signed Supabase URLs include a long JWT query string — truncating keeps logs
+// readable while still leaving enough of the path to identify which file.
+function truncateUrl(url: string): string {
+  if (!url) return "";
+  const qi = url.indexOf("?");
+  return qi === -1 ? url : url.slice(0, qi);
 }

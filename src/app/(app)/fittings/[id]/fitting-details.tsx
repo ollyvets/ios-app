@@ -20,12 +20,35 @@ function useFittingId() {
   return id;
 }
 
+// Consumes the fitting_origin hint set by the caller (bride detail page or
+// /fittings/processing). sessionStorage rather than a query string because
+// `serve --trailing-slash` strips the query on normalization in CI, so
+// `?from=bride` never survives the round trip through the static export.
+function useFittingOrigin() {
+  const [origin, setOrigin] = useState<string>("");
+  useEffect(() => {
+    const v = sessionStorage.getItem("fitting_origin") || "";
+    setOrigin(v);
+    if (v) sessionStorage.removeItem("fitting_origin");
+  }, []);
+  return origin;
+}
+
 export default function FittingDetails() {
   const id = useFittingId();
+  const origin = useFittingOrigin();
   const router = useRouter();
   const [fitting, setFitting] = useState<FittingWithBride | null>(null);
   const [images, setImages] = useState<FittingImage[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // When the user arrived from a bride page (or processing), back goes to the
+  // bride; otherwise, back to the global /fittings list. The bride_id falls
+  // back to the fitting itself so deep links + refreshes still work.
+  const backToBride = origin === "bride" && !!fitting?.bride_id;
+  const backTarget = backToBride ? `/brides/${fitting!.bride_id}` : "/fittings";
+  const backLabel = backToBride && fitting?.bride?.name ? fitting.bride.name : "Fittings";
+  const goBack = () => router.push(backTarget);
 
   const fetchDetails = useCallback(async () => {
     if (!id) return null;
@@ -169,7 +192,7 @@ export default function FittingDetails() {
   if (loading) {
     return (
       <>
-        <TopBar title="" backLabel="Fittings" onBack={() => router.push("/fittings")} />
+        <TopBar title="" backLabel={backLabel} onBack={goBack} />
         <div className="flex-1 p-4">
           {[1, 2].map((i) => (
             <div key={i} className="animate-shimmer rounded-[var(--radius-card)] h-[280px] mb-3" />
@@ -182,7 +205,7 @@ export default function FittingDetails() {
   if (isFullFailure) {
     return (
       <>
-        <TopBar title="" backLabel="Fittings" onBack={() => router.push("/fittings")} />
+        <TopBar title="" backLabel={backLabel} onBack={goBack} />
         <div className="flex-1 flex flex-col items-center text-center pt-10 px-6 gap-3">
           <div className="text-6xl text-danger">⚠️</div>
           <h2 className="text-[22px] font-bold text-danger">Generation Failed</h2>
@@ -205,8 +228,8 @@ export default function FittingDetails() {
     <>
       <TopBar
         title=""
-        backLabel="Fittings"
-        onBack={() => router.push("/fittings")}
+        backLabel={backLabel}
+        onBack={goBack}
         subtitle={
           fitting
             ? fitting.bride?.name

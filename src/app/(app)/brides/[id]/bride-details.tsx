@@ -8,9 +8,16 @@ import { TopBar } from "@/components/ui/top-bar";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { BridePhotoTile } from "@/components/bride-photo-tile";
-import { compressImage, pickExtension } from "@/lib/compress";
+import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
 import { Pencil, Trash2 } from "lucide-react";
-import type { Bride, BridePhoto } from "@/lib/types/database";
+import type { Bride, BridePhoto, Fitting } from "@/lib/types/database";
+import { formatFittingDate } from "@/lib/format";
+import { fittingListSubtitle } from "@/lib/status-badge";
+
+type FittingWithCount = Fitting & {
+  image_count: number;
+  thumb_path: string | null;
+};
 
 const NAME_MAX = 100;
 const PHONE_MIN = 3;
@@ -40,6 +47,10 @@ export default function BrideDetails() {
   const [photos, setPhotos] = useState<BridePhoto[]>([]);
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
   const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+  const [fittings, setFittings] = useState<FittingWithCount[]>([]);
+  const [fittingsLoading, setFittingsLoading] = useState(true);
+  const [fittingThumbUrls, setFittingThumbUrls] = useState<Record<string, string>>({});
+  const [deleteFittingTarget, setDeleteFittingTarget] = useState<FittingWithCount | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [deletePhotoTarget, setDeletePhotoTarget] = useState<BridePhoto | null>(null);
@@ -85,6 +96,43 @@ export default function BrideDetails() {
     setPhotos(data || []);
   }, [id]);
 
+  const fetchFittings = useCallback(async () => {
+    if (!id) return;
+    // Fetch the fitting rows with both a count (for the subtitle) and the set
+    // of completed image paths (for the thumbnail). Supabase returns the
+    // nested rows in-line; we pick the first one after the fact since PostgREST
+    // can't order a foreign-table select.
+    const { data } = await supabase
+      .from("fittings")
+      .select(
+        "*, fitting_images(count), completed_images:fitting_images(generated_image_path, created_at, status)"
+      )
+      .eq("bride_id", id)
+      .is("deleted_at", null)
+      .neq("status", "deleted")
+      .order("created_at", { ascending: false });
+
+    const mapped = (data || []).map((f: Record<string, unknown>) => {
+      const completed = (
+        (f.completed_images as {
+          generated_image_path: string | null;
+          created_at: string;
+          status: string;
+        }[]) || []
+      )
+        .filter((img) => img.status === "completed" && img.generated_image_path)
+        .sort((a, b) => a.created_at.localeCompare(b.created_at));
+      return {
+        ...f,
+        image_count: (f.fitting_images as { count: number }[])?.[0]?.count || 0,
+        thumb_path: completed[0]?.generated_image_path ?? null,
+      };
+    }) as FittingWithCount[];
+
+    setFittings(mapped);
+    setFittingsLoading(false);
+  }, [id]);
+
   useEffect(() => {
     fetchBride();
   }, [fetchBride]);
@@ -92,6 +140,52 @@ export default function BrideDetails() {
   useEffect(() => {
     fetchPhotos();
   }, [fetchPhotos]);
+
+  useEffect(() => {
+    fetchFittings();
+  }, [fetchFittings]);
+
+  // Refresh fittings when the user comes back from /tryon or /fittings/[id]
+  // so newly-completed try-ons appear without a manual reload.
+  useEffect(() => {
+    const onFocus = () => fetchFittings();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [fetchFittings]);
+
+  // Mint signed URLs for fitting thumbnails. Keyed by fitting.id so React can
+  // render placeholders while URLs settle without flicker.
+  useEffect(() => {
+    const withThumbs = fittings.filter((f) => f.thumb_path);
+    if (!withThumbs.length) {
+      setFittingThumbUrls({});
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const urls: Record<string, string> = {};
+      for (const f of withThumbs) {
+        const { data } = await supabase.storage
+          .from("fitting-results")
+          .createSignedUrl(f.thumb_path!, SIGNED_URL_TTL);
+        if (data?.signedUrl) urls[f.id] = data.signedUrl;
+      }
+      if (!cancelled) setFittingThumbUrls(urls);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fittings]);
+
+  const confirmDeleteFitting = async () => {
+    if (!deleteFittingTarget) return;
+    await supabase
+      .from("fittings")
+      .update({ deleted_at: new Date().toISOString(), status: "deleted" })
+      .eq("id", deleteFittingTarget.id);
+    setDeleteFittingTarget(null);
+    await fetchFittings();
+  };
 
   useEffect(() => {
     if (!photos.length) {
@@ -202,14 +296,11 @@ export default function BrideDetails() {
     setUploadError(null);
     try {
       const compressed = await compressImage(file);
-      const ext = pickExtension(file.name);
-      const path = `${salonId}/${bride.id}/${crypto.randomUUID()}.${ext}`;
+      const path = `${salonId}/${bride.id}/${crypto.randomUUID()}.${UPLOAD_EXT}`;
 
       const { error: uploadErr } = await supabase.storage
         .from("bride-photos")
-        .upload(path, compressed, {
-          contentType: compressed.type || "image/jpeg",
-        });
+        .upload(path, compressed, { contentType: UPLOAD_MIME });
       if (uploadErr) throw uploadErr;
 
       const { error: insertErr } = await supabase
@@ -376,6 +467,104 @@ export default function BrideDetails() {
             Try on dresses
           </Button>
         </div>
+
+        <div className="mt-8" data-testid="bride-fittings-section">
+          <div className="flex items-baseline justify-between mb-3">
+            <div className="text-[12px] uppercase tracking-wider text-text-secondary">Fittings</div>
+            {!fittingsLoading && (
+              <div className="text-[11px] text-text-tertiary">{fittings.length}</div>
+            )}
+          </div>
+
+          {fittingsLoading ? (
+            <>
+              {[1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="animate-shimmer rounded-[var(--radius-card)] h-[68px] mb-2"
+                />
+              ))}
+            </>
+          ) : fittings.length === 0 ? (
+            <div
+              className="rounded-[var(--radius-card)] border border-dashed border-border bg-surface px-4 py-4 text-center text-[12px] text-text-tertiary leading-relaxed"
+              data-testid="bride-fittings-empty"
+            >
+              No fittings yet.
+              <br />
+              Try-ons you start here will show up in this list.
+            </div>
+          ) : (
+            fittings.map((fitting) => {
+              const thumbUrl = fittingThumbUrls[fitting.id];
+              const isProcessing = fitting.status === "processing";
+              const isFullyFailed = fitting.status === "failed";
+              return (
+                <div
+                  key={fitting.id}
+                  data-testid="bride-fitting-row"
+                  className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3 pl-4 mb-2 flex items-center gap-3.5 cursor-pointer transition-transform active:scale-[0.98]"
+                  onClick={() => {
+                    sessionStorage.setItem("fitting_origin", "bride");
+                    router.push(`/fittings/${fitting.id}/`);
+                  }}
+                >
+                  <div
+                    className={`w-12 h-[60px] rounded-[10px] shrink-0 overflow-hidden flex items-center justify-center ${
+                      isFullyFailed
+                        ? "bg-[#f5e3e3] text-danger text-[22px]"
+                        : isProcessing
+                          ? "animate-shimmer"
+                          : "bg-bg"
+                    }`}
+                    data-testid="bride-fitting-thumb"
+                  >
+                    {isFullyFailed ? (
+                      <span aria-hidden="true">⚠</span>
+                    ) : thumbUrl ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={thumbUrl}
+                        alt=""
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : isProcessing ? null : (
+                      <div className="w-full h-full animate-shimmer" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-semibold text-text-primary">
+                      {formatFittingDate(fitting.created_at)}
+                    </p>
+                    <p
+                      className={`text-[12px] mt-0.5 ${
+                        isProcessing
+                          ? "text-accent"
+                          : isFullyFailed
+                            ? "text-danger"
+                            : "text-text-secondary"
+                      }`}
+                    >
+                      {fittingListSubtitle(fitting.status, fitting.image_count)}
+                    </p>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteFittingTarget(fitting);
+                    }}
+                    aria-label="Delete fitting"
+                    data-testid="bride-fitting-delete"
+                    className="w-9 h-9 flex items-center justify-center rounded-lg bg-transparent border-none cursor-pointer transition-colors active:bg-bg"
+                  >
+                    <Trash2 size={18} className="text-text-tertiary" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
       </div>
 
       <Modal
@@ -453,6 +642,24 @@ export default function BrideDetails() {
         }
       >
         Remove this photo from {bride.name}&apos;s gallery?
+      </Modal>
+
+      <Modal
+        open={!!deleteFittingTarget}
+        onClose={() => setDeleteFittingTarget(null)}
+        title="Delete fitting"
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setDeleteFittingTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={confirmDeleteFitting}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        Are you sure you want to delete this fitting?
       </Modal>
     </>
   );

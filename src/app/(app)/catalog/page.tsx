@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Pencil, ImageOff, Search } from "lucide-react";
 import type { Dress } from "@/lib/types/database";
-import { compressImage, pickExtension } from "@/lib/compress";
+import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
 
 const MAX_DRESSES = 50;
 const NAME_MAX = 60;
@@ -118,12 +118,11 @@ export default function CatalogPage() {
     let failed = false;
     try {
       const compressed = await compressImage(file);
-      const ext = pickExtension(file.name);
-      const path = `${salonId}/${crypto.randomUUID()}.${ext}`;
+      const path = `${salonId}/${crypto.randomUUID()}.${UPLOAD_EXT}`;
 
-      const { error: uploadErr } = await supabase.storage.from("dresses").upload(path, compressed, {
-        contentType: compressed.type || "image/jpeg",
-      });
+      const { error: uploadErr } = await supabase.storage
+        .from("dresses")
+        .upload(path, compressed, { contentType: UPLOAD_MIME });
       if (uploadErr) throw uploadErr;
 
       const { error: insertErr } = await supabase

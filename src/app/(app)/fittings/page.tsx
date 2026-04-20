@@ -85,7 +85,12 @@ export default function FittingsPage() {
             <div
               key={fitting.id}
               className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3.5 pl-4 mb-2.5 flex items-center gap-3.5 cursor-pointer transition-transform active:scale-[0.98]"
-              onClick={() => router.push(`/fittings/${fitting.id}`)}
+              onClick={() => {
+                // Defensive: clear any stale bride-origin hint from a prior
+                // navigation that never reached fitting-details.
+                sessionStorage.removeItem("fitting_origin");
+                router.push(`/fittings/${fitting.id}/`);
+              }}
             >
               <div className="w-14 h-14 rounded-full bg-gradient-to-br from-accent-light to-[#dcc5c3] flex items-center justify-center text-[26px] shrink-0">
                 👰
