@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bridal-studio-v3';
+const CACHE_NAME = 'bridal-studio-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -4,6 +4,8 @@ export type FittingImageStatus = "processing" | "completed" | "failed";
 export type SalonProfile = {
   id: string;
   salon_name: string;
+  avatar_path: string | null;
+  cover_path: string | null;
   tryons_limit: number;
   tryons_used: number;
   created_at: string;
@@ -76,8 +78,21 @@ export type Database = {
     Tables: {
       salon_profiles: {
         Row: SalonProfile;
-        Insert: { id: string; salon_name: string; tryons_limit: number; tryons_used: number };
-        Update: { salon_name?: string; tryons_limit?: number; tryons_used?: number };
+        Insert: {
+          id: string;
+          salon_name: string;
+          avatar_path?: string | null;
+          cover_path?: string | null;
+          tryons_limit: number;
+          tryons_used: number;
+        };
+        Update: {
+          salon_name?: string;
+          avatar_path?: string | null;
+          cover_path?: string | null;
+          tryons_limit?: number;
+          tryons_used?: number;
+        };
         Relationships: [];
       };
       dresses: {

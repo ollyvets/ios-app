@@ -25,7 +25,8 @@ test.describe("Slice 5 — bottom nav", () => {
     await expect(nav.getByText("Try-On")).toHaveCount(0);
 
     // Tab still includes the other expected labels so we didn't wipe the wrong one.
-    for (const label of ["Home", "Catalog", "Fittings", "Settings"]) {
+    // "Settings" was renamed to "Profile" in Feature B.1.
+    for (const label of ["Home", "Catalog", "Fittings", "Profile"]) {
       await expect(nav.getByText(label)).toBeVisible();
     }
 

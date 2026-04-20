@@ -1,14 +1,14 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Home, ShoppingBag, Heart, Sparkles, Settings } from "lucide-react";
+import { Home, ShoppingBag, Heart, Sparkles, User } from "lucide-react";
 
 const tabs = [
   { path: "/home", label: "Home", icon: Home },
   { path: "/catalog", label: "Catalog", icon: ShoppingBag },
   { path: "/brides", label: "Brides", icon: Heart },
   { path: "/fittings", label: "Fittings", icon: Sparkles },
-  { path: "/settings", label: "Settings", icon: Settings },
+  { path: "/settings", label: "Profile", icon: User },
 ];
 
 export function BottomNav() {
