@@ -1,5 +1,7 @@
 "use client";
 
+import { TopBarAvatar } from "./top-bar-avatar";
+
 interface TopBarProps {
   title: string;
   backLabel?: string;
@@ -25,7 +27,10 @@ export function TopBar({ title, backLabel, onBack, subtitle, action }: TopBarPro
       ) : (
         <span className="text-xl font-bold text-text-primary flex-1">{title}</span>
       )}
-      {action && <div className="ml-auto">{action}</div>}
+      <div className="ml-auto flex items-center gap-2.5">
+        {action}
+        <TopBarAvatar />
+      </div>
     </div>
   );
 }
