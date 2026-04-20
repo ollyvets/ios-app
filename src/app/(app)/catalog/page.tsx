@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { TopBar } from "@/components/ui/top-bar";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { StickyAddCTA } from "@/components/sticky-add-cta";
 import { Pencil, ImageOff, Search } from "lucide-react";
 import type { Dress } from "@/lib/types/database";
 import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
@@ -262,19 +263,11 @@ export default function CatalogPage() {
   const currentPendingFile = pendingFiles[pendingIndex];
   const queueOpen = !!currentPendingFile;
 
+  const hasDresses = !loading && dresses.length > 0;
+
   return (
     <>
-      <TopBar
-        title="Catalog"
-        action={
-          <button
-            onClick={handleAdd}
-            className="text-[15px] font-semibold text-accent cursor-pointer bg-transparent border-none"
-          >
-            + Add
-          </button>
-        }
-      />
+      <TopBar title="Catalog" />
 
       <input
         ref={fileRef}
@@ -286,7 +279,7 @@ export default function CatalogPage() {
         data-testid="catalog-file-input"
       />
 
-      <div className="flex-1 overflow-y-auto scrollbar-hide p-4">
+      <div className={`flex-1 overflow-y-auto scrollbar-hide p-4 ${hasDresses ? "pb-24" : ""}`}>
         {!loading && dresses.length > 0 && (
           <div className="relative mb-3">
             <Search
@@ -332,9 +325,18 @@ export default function CatalogPage() {
         ) : dresses.length === 0 ? (
           <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
             <div className="text-6xl text-text-tertiary">👗</div>
-            <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed">
-              No dresses yet. Add your first dress to start creating fittings.
+            <p className="text-base font-semibold text-text-primary">No dresses yet</p>
+            <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed mb-2">
+              Add your first dress to start generating AI try-ons for brides.
             </p>
+            <button
+              onClick={handleAdd}
+              aria-label="Add dress"
+              data-testid="catalog-empty-cta"
+              className="h-12 px-6 rounded-[var(--radius-btn)] bg-accent text-white text-[15px] font-semibold cursor-pointer shadow-[0_6px_18px_rgba(201,132,127,0.35)] border-none"
+            >
+              Add your first dress
+            </button>
           </div>
         ) : filtered.length === 0 ? (
           <p className="text-[13px] text-text-secondary text-center pt-6">
@@ -385,6 +387,10 @@ export default function CatalogPage() {
           </div>
         )}
       </div>
+
+      {hasDresses && (
+        <StickyAddCTA onClick={handleAdd} label="Add dress" testId="catalog-add-cta" />
+      )}
 
       {/* Name-the-dress modal (queue). Backdrop tap is a no-op so the
           user can't accidentally drop the remaining files — they must

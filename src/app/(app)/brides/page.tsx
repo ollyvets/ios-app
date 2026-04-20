@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { TopBar } from "@/components/ui/top-bar";
+import { StickyAddCTA } from "@/components/sticky-add-cta";
 import type { Bride } from "@/lib/types/database";
 
 export default function BridesListPage() {
@@ -38,22 +39,13 @@ export default function BridesListPage() {
     return brides.filter((b) => b.name.toLowerCase().includes(q));
   }, [brides, filter]);
 
+  const hasBrides = !loading && brides.length > 0;
+
   return (
     <>
-      <TopBar
-        title="Brides"
-        action={
-          <button
-            onClick={() => router.push("/brides/new")}
-            aria-label="Add bride"
-            className="text-[26px] font-normal text-accent cursor-pointer bg-transparent border-none leading-none"
-          >
-            +
-          </button>
-        }
-      />
+      <TopBar title="Brides" />
 
-      <div className="flex-1 overflow-y-auto scrollbar-hide p-4">
+      <div className={`flex-1 overflow-y-auto scrollbar-hide p-4 ${hasBrides ? "pb-24" : ""}`}>
         {loading ? (
           <>
             {[1, 2, 3].map((i) => (
@@ -67,13 +59,15 @@ export default function BridesListPage() {
             </div>
             <p className="text-base font-semibold text-text-primary">No brides yet</p>
             <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed mb-2">
-              Add your first bride to start creating try-ons for her.
+              Add a bride to start a try-on session.
             </p>
             <button
               onClick={() => router.push("/brides/new")}
-              className="h-[44px] px-5 rounded-[var(--radius-btn)] bg-accent text-white text-[15px] font-semibold cursor-pointer"
+              aria-label="Add bride"
+              data-testid="brides-empty-cta"
+              className="h-12 px-6 rounded-[var(--radius-btn)] bg-accent text-white text-[15px] font-semibold cursor-pointer shadow-[0_6px_18px_rgba(201,132,127,0.35)] border-none"
             >
-              Add bride
+              Add your first bride
             </button>
           </div>
         ) : (
@@ -121,6 +115,14 @@ export default function BridesListPage() {
           </>
         )}
       </div>
+
+      {hasBrides && (
+        <StickyAddCTA
+          onClick={() => router.push("/brides/new")}
+          label="Add bride"
+          testId="brides-add-cta"
+        />
+      )}
     </>
   );
 }

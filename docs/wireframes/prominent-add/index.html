@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wireframes — Prominent Add button</title>
+    <style>
+      :root {
+        --bg: #faf9f7;
+        --surface: #ffffff;
+        --accent: #c9847f;
+        --accent-light: #f0e0de;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b6b6b;
+        --text-tertiary: #a0a0a0;
+        --border: #e8e4e0;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+        --radius-card: 16px;
+        --radius-btn: 12px;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ece9e4;
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1 {
+        text-align: center;
+        font-size: 14px;
+        color: #555;
+        margin: 24px 0 8px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      p.intro {
+        text-align: center;
+        color: #777;
+        font-size: 13px;
+        max-width: 720px;
+        margin: 0 auto 32px;
+        padding: 0 16px;
+        line-height: 1.55;
+      }
+      .gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 32px 48px;
+        justify-content: center;
+        padding: 16px 16px 80px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .phone {
+        width: 320px;
+        height: 640px;
+        background: var(--bg);
+        border-radius: 32px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .phone-label {
+        position: absolute;
+        top: -22px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: #888;
+        text-transform: uppercase;
+      }
+      .topbar {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 16px;
+        font-weight: 700;
+        gap: 8px;
+      }
+      .topbar .title {
+        flex: 1;
+      }
+      .topbar .right {
+        display: flex;
+        gap: 6px;
+      }
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: var(--accent);
+      }
+      .avatar-round {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #d4c8c4;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 14px 0;
+      }
+      .scroll.with-cta {
+        padding-bottom: 80px; /* reserve room for sticky CTA */
+      }
+
+      /* Catalog grid */
+      .search-pill {
+        height: 36px;
+        border-radius: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        font-size: 13px;
+        color: var(--text-tertiary);
+        margin: 4px 0 12px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .dress-card {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .dress-thumb {
+        aspect-ratio: 3/4;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #d4c8c4, #b89c97);
+      }
+      .dress-thumb.v2 {
+        background: linear-gradient(135deg, #c9b4b0, #8f7a76);
+      }
+      .dress-thumb.v3 {
+        background: linear-gradient(135deg, #e1ccc8, #a89590);
+      }
+      .dress-thumb.v4 {
+        background: linear-gradient(135deg, #d3beb9, #9b847f);
+      }
+      .dress-name {
+        font-size: 11px;
+        color: var(--text-primary);
+        text-align: center;
+        padding: 0 2px;
+        line-height: 1.2;
+      }
+
+      /* Brides row list */
+      .bride-row {
+        display: flex;
+        align-items: center;
+        background: var(--surface);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+        padding: 10px 14px;
+        margin-bottom: 8px;
+        gap: 12px;
+      }
+      .bride-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: var(--accent-light);
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        font-weight: 600;
+        flex-shrink: 0;
+      }
+      .bride-col {
+        flex: 1;
+        min-width: 0;
+      }
+      .bride-name {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .bride-phone {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+      }
+      .chev {
+        color: var(--text-tertiary);
+        font-size: 18px;
+      }
+
+      /* Sticky CTA above bottom nav */
+      .cta-dock {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 58px; /* sits just above .bottom-nav */
+        padding: 10px 14px 14px;
+        background: linear-gradient(180deg, rgba(250, 249, 247, 0) 0%, var(--bg) 35%);
+        pointer-events: none;
+      }
+      .cta-dock .primary {
+        pointer-events: auto;
+      }
+      .primary {
+        width: 100%;
+        height: 48px;
+        border: none;
+        border-radius: var(--radius-btn);
+        background: var(--accent);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        box-shadow: 0 6px 18px rgba(201, 132, 127, 0.35);
+      }
+      .primary .ico {
+        font-size: 18px;
+        line-height: 1;
+      }
+
+      /* Bottom nav */
+      .bottom-nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 58px;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        justify-items: center;
+        font-size: 10px;
+        color: var(--text-secondary);
+      }
+      .bottom-nav .item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .bottom-nav .item .ico {
+        font-size: 16px;
+      }
+      .bottom-nav .item.active {
+        color: var(--accent);
+      }
+
+      /* Empty state */
+      .empty {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 0 28px;
+        gap: 10px;
+      }
+      .empty .glyph {
+        font-size: 52px;
+        color: var(--text-tertiary);
+        line-height: 1;
+        margin-bottom: 4px;
+      }
+      .empty .title {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .empty .body {
+        font-size: 13px;
+        color: var(--text-secondary);
+        line-height: 1.5;
+        max-width: 240px;
+      }
+      .empty .cta-wrap {
+        margin-top: 10px;
+        width: 100%;
+        max-width: 220px;
+      }
+
+      .note {
+        font-size: 12px;
+        color: #666;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+        max-width: 320px;
+        margin: 12px auto 0;
+        line-height: 1.5;
+      }
+      .note b {
+        color: #111;
+      }
+
+      .legend {
+        text-align: center;
+        font-size: 11px;
+        color: #777;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        margin: 40px 0 -16px;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Prominent Add button — Catalog &amp; Brides</h1>
+    <p class="intro">
+      The top-right <code>+</code> icon is easy to miss — removing it and replacing with
+      <b>a full-width primary CTA just above the bottom nav</b>, plus a centered CTA on empty state.
+      One obvious entry point per screen.
+    </p>
+
+    <div class="legend">Catalog · dress grid</div>
+    <div class="gallery">
+      <!-- Catalog: populated with sticky CTA -->
+      <div class="col">
+        <div class="phone">
+          <div class="phone-label">A · catalog with dresses</div>
+          <div class="topbar">
+            <span class="title">Catalog</span>
+            <span class="right">
+              <span class="avatar-round">N</span>
+            </span>
+          </div>
+          <div class="scroll with-cta">
+            <div class="search-pill">Search dresses…</div>
+            <div class="grid">
+              <div class="dress-card">
+                <div class="dress-thumb"></div>
+                <div class="dress-name">Mermaid Ivory</div>
+              </div>
+              <div class="dress-card">
+                <div class="dress-thumb v2"></div>
+                <div class="dress-name">Cloud Drama</div>
+              </div>
+              <div class="dress-card">
+                <div class="dress-thumb v3"></div>
+                <div class="dress-name">Lace Shimmer</div>
+              </div>
+              <div class="dress-card">
+                <div class="dress-thumb v4"></div>
+                <div class="dress-name">Silk Cascade</div>
+              </div>
+              <div class="dress-card">
+                <div class="dress-thumb v2"></div>
+                <div class="dress-name">Velvet Moon</div>
+              </div>
+              <div class="dress-card">
+                <div class="dress-thumb"></div>
+                <div class="dress-name">Pearl Blossom</div>
+              </div>
+            </div>
+          </div>
+          <div class="cta-dock">
+            <button class="primary">
+              <span class="ico">＋</span>
+              Add dress
+            </button>
+          </div>
+          <div class="bottom-nav">
+            <div class="item"><span class="ico">⌂</span>Home</div>
+            <div class="item active"><span class="ico">🛍</span>Catalog</div>
+            <div class="item"><span class="ico">♡</span>Brides</div>
+            <div class="item"><span class="ico">✨</span>Fittings</div>
+            <div class="item"><span class="ico">☺</span>Profile</div>
+          </div>
+        </div>
+        <div class="note">
+          <b>A.</b> Sticky <b>Add dress</b> CTA sits above the nav; the soft gradient behind it
+          keeps the last row of dresses legible while the button dominates the chrome. Top-right
+          <code>+</code> is gone — only the avatar remains.
+        </div>
+      </div>
+
+      <!-- Catalog: empty state -->
+      <div class="col">
+        <div class="phone">
+          <div class="phone-label">B · catalog empty state</div>
+          <div class="topbar">
+            <span class="title">Catalog</span>
+            <span class="right">
+              <span class="avatar-round">N</span>
+            </span>
+          </div>
+          <div class="empty">
+            <div class="glyph">👗</div>
+            <div class="title">No dresses yet</div>
+            <div class="body">Add your first dress to start generating AI try-ons for brides.</div>
+            <div class="cta-wrap">
+              <button class="primary">
+                <span class="ico">＋</span>
+                Add your first dress
+              </button>
+            </div>
+          </div>
+          <div class="bottom-nav">
+            <div class="item"><span class="ico">⌂</span>Home</div>
+            <div class="item active"><span class="ico">🛍</span>Catalog</div>
+            <div class="item"><span class="ico">♡</span>Brides</div>
+            <div class="item"><span class="ico">✨</span>Fittings</div>
+            <div class="item"><span class="ico">☺</span>Profile</div>
+          </div>
+        </div>
+        <div class="note">
+          <b>B.</b> Empty state: centered illustration + single primary CTA. No sticky dock because
+          the in-flow button is already the obvious next step.
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">Brides · row list</div>
+    <div class="gallery">
+      <!-- Brides: populated with sticky CTA -->
+      <div class="col">
+        <div class="phone">
+          <div class="phone-label">C · brides with entries</div>
+          <div class="topbar">
+            <span class="title">Brides</span>
+            <span class="right">
+              <span class="avatar-round">N</span>
+            </span>
+          </div>
+          <div class="scroll with-cta">
+            <div class="search-pill">Search by name…</div>
+            <div class="bride-row">
+              <div class="bride-avatar">E</div>
+              <div class="bride-col">
+                <div class="bride-name">Emma Rousseau</div>
+                <div class="bride-phone">+1 555 000 1111</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="bride-row">
+              <div class="bride-avatar">O</div>
+              <div class="bride-col">
+                <div class="bride-name">Olivia Chen</div>
+                <div class="bride-phone">+1 555 000 2222</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="bride-row">
+              <div class="bride-avatar">S</div>
+              <div class="bride-col">
+                <div class="bride-name">Sofia Alvarez</div>
+                <div class="bride-phone">No phone</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+            <div class="bride-row">
+              <div class="bride-avatar">C</div>
+              <div class="bride-col">
+                <div class="bride-name">Charlotte Kim</div>
+                <div class="bride-phone">+1 555 000 4444</div>
+              </div>
+              <span class="chev">›</span>
+            </div>
+          </div>
+          <div class="cta-dock">
+            <button class="primary">
+              <span class="ico">＋</span>
+              Add bride
+            </button>
+          </div>
+          <div class="bottom-nav">
+            <div class="item"><span class="ico">⌂</span>Home</div>
+            <div class="item"><span class="ico">🛍</span>Catalog</div>
+            <div class="item active"><span class="ico">♡</span>Brides</div>
+            <div class="item"><span class="ico">✨</span>Fittings</div>
+            <div class="item"><span class="ico">☺</span>Profile</div>
+          </div>
+        </div>
+        <div class="note">
+          <b>C.</b> Same dock pattern on Brides so the "add" path is consistent across the two
+          content lists.
+        </div>
+      </div>
+
+      <!-- Brides: empty state -->
+      <div class="col">
+        <div class="phone">
+          <div class="phone-label">D · brides empty state</div>
+          <div class="topbar">
+            <span class="title">Brides</span>
+            <span class="right">
+              <span class="avatar-round">N</span>
+            </span>
+          </div>
+          <div class="empty">
+            <div class="glyph">♡</div>
+            <div class="title">No brides yet</div>
+            <div class="body">Add a bride to start a try-on session.</div>
+            <div class="cta-wrap">
+              <button class="primary">
+                <span class="ico">＋</span>
+                Add your first bride
+              </button>
+            </div>
+          </div>
+          <div class="bottom-nav">
+            <div class="item"><span class="ico">⌂</span>Home</div>
+            <div class="item"><span class="ico">🛍</span>Catalog</div>
+            <div class="item active"><span class="ico">♡</span>Brides</div>
+            <div class="item"><span class="ico">✨</span>Fittings</div>
+            <div class="item"><span class="ico">☺</span>Profile</div>
+          </div>
+        </div>
+        <div class="note">
+          <b>D.</b> Mirror of B — centered CTA, no dock. Copy calls out the next action ("Add your
+          first bride") so first-run feels guided.
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

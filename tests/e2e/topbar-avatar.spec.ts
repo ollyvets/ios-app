@@ -23,10 +23,10 @@ test.describe("Feature B.2 — top-bar avatar", () => {
     // Home: avatar visible.
     await expect(page.getByTestId("topbar-avatar")).toBeVisible({ timeout: 10_000 });
 
-    // Catalog: avatar co-exists with "+ Add" action.
+    // Catalog: avatar is the only top-right element now — the "+" moved to a
+    // sticky Add dress CTA docked above the bottom nav.
     await page.goto("/catalog/");
     await expect(page.getByTestId("topbar-avatar")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^\+ Add$/ })).toBeVisible();
 
     // Brides list: avatar visible.
     await page.goto("/brides/");
