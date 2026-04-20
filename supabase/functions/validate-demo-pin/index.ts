@@ -8,16 +8,23 @@
 //   3. Sign in as that synthetic user with the known password → session
 //      tokens. These go back to the client, which calls setSession() so
 //      every query carries auth.uid() and passes RLS.
-//   4. Auto-create a "Demo Bride" + placeholder photo if the demo user
-//      has none, so the onboarding bride flow has something to click.
+//   4. Auto-create a random-named bride + bundled portrait photo and a
+//      trio of bundled dress photos so the onboarding flow is usable
+//      end-to-end with no catalog setup.
 //
 // Deploy: supabase functions deploy validate-demo-pin --no-verify-jwt
 // (Gotcha #1 — the project uses ES256 JWTs; the gateway can't verify
 // them, so each function checks its own JWT internally.)
+//
+// Bundled assets live in ./assets.generated.ts (base64-inlined, built
+// from ./assets/*.jpg via `npm run generate:demo-assets`). Supabase
+// edge deploys bundle only .ts/.js, so we ship image bytes as
+// constants rather than static files.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.103.0";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
 import { createServiceClient } from "../_shared/supabase-client.ts";
+import { DEMO_ASSETS } from "./assets.generated.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
@@ -132,8 +139,53 @@ function json(body: unknown, status: number, origin: string) {
   });
 }
 
+// Classic / common women's first names. Picked at random per new demo
+// bride so re-runs don't collide (and the salon list feels real).
+const BRIDE_NAMES = [
+  "Emma",
+  "Olivia",
+  "Sophia",
+  "Isabella",
+  "Charlotte",
+  "Amelia",
+  "Ava",
+  "Mia",
+  "Harper",
+  "Evelyn",
+  "Abigail",
+  "Emily",
+  "Ella",
+  "Elizabeth",
+  "Camila",
+  "Luna",
+  "Sofia",
+  "Avery",
+  "Mila",
+  "Aria",
+  "Scarlett",
+  "Chloe",
+  "Grace",
+  "Lily",
+  "Hannah",
+];
+
+function randomBrideName(): string {
+  const i = Math.floor(Math.random() * BRIDE_NAMES.length);
+  return BRIDE_NAMES[i];
+}
+
+// Dresses are shipped as bundled JPGs under ./assets/. Names describe
+// the silhouette so the picker feels curated.
+const DEMO_DRESSES: Array<{ name: string; file: string }> = [
+  { name: "Mermaid Ivory", file: "dress-1.jpg" },
+  { name: "Cloud Drama", file: "dress-2.jpg" },
+  { name: "Lace Shimmer", file: "dress-3.jpg" },
+];
+
+const BRIDE_IMAGE_FILE = "bride-1.jpg";
+
 // Idempotent: if the demo user already has a bride, do nothing. Otherwise
-// create "Demo Bride" + upload a placeholder portrait to bride-photos.
+// create a bride with a random name + upload the bundled portrait.
 async function ensureDemoBride(
   admin: ReturnType<typeof createServiceClient>,
   authUserId: string
@@ -153,7 +205,7 @@ async function ensureDemoBride(
 
   const { data: bride, error: brideErr } = await admin
     .from("brides")
-    .insert({ salon_id: authUserId, name: "Demo Bride" })
+    .insert({ salon_id: authUserId, name: randomBrideName() })
     .select("id")
     .single();
 
@@ -163,13 +215,13 @@ async function ensureDemoBride(
   }
 
   try {
-    const bytes = await getPlaceholderBytes();
-    const path = `${authUserId}/demo-${crypto.randomUUID()}.png`;
+    const bytes = await readAsset(BRIDE_IMAGE_FILE);
+    const path = `${authUserId}/demo-${crypto.randomUUID()}.jpg`;
     const { error: upErr } = await admin.storage
       .from("bride-photos")
-      .upload(path, bytes, { contentType: "image/png", upsert: false });
+      .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
     if (upErr) {
-      console.error("placeholder upload failed:", upErr);
+      console.error("bride photo upload failed:", upErr);
       return;
     }
     const { error: photoErr } = await admin
@@ -177,7 +229,7 @@ async function ensureDemoBride(
       .insert({ bride_id: bride.id, image_path: path });
     if (photoErr) console.error("bride_photos insert failed:", photoErr);
   } catch (err) {
-    console.error("placeholder generation failed:", err);
+    console.error("bride photo asset read failed:", err);
   }
 }
 
@@ -185,16 +237,6 @@ async function ensureDemoBride(
 // skips if the user already has any active dresses. Keeps /catalog
 // blocked for demo users (current behavior) while giving them a useful
 // pre-curated set.
-const DEMO_DRESSES: Array<{
-  name: string;
-  top: [number, number, number];
-  bottom: [number, number, number];
-}> = [
-  { name: "Ivory Dream", top: [0xfa, 0xf6, 0xee], bottom: [0xe8, 0xd9, 0xc4] },
-  { name: "Blush Rose", top: [0xf6, 0xdc, 0xd8], bottom: [0xd6, 0xa1, 0x9c] },
-  { name: "Champagne Glow", top: [0xf5, 0xe9, 0xcd], bottom: [0xc6, 0xa8, 0x71] },
-];
-
 async function ensureDemoDresses(
   admin: ReturnType<typeof createServiceClient>,
   authUserId: string
@@ -214,11 +256,11 @@ async function ensureDemoDresses(
 
   for (const dress of DEMO_DRESSES) {
     try {
-      const bytes = await getGradientBytes(dress.top, dress.bottom);
-      const path = `${authUserId}/demo-${crypto.randomUUID()}.png`;
+      const bytes = await readAsset(dress.file);
+      const path = `${authUserId}/demo-${crypto.randomUUID()}.jpg`;
       const { error: upErr } = await admin.storage
         .from("dresses")
-        .upload(path, bytes, { contentType: "image/png", upsert: false });
+        .upload(path, bytes, { contentType: "image/jpeg", upsert: false });
       if (upErr) {
         console.error("dress upload failed:", upErr);
         continue;
@@ -228,49 +270,13 @@ async function ensureDemoDresses(
         .insert({ salon_id: authUserId, image_path: path, name: dress.name });
       if (dErr) console.error("dress insert failed:", dErr);
     } catch (err) {
-      console.error("dress generation failed:", err);
+      console.error("dress asset read failed:", err);
     }
   }
 }
 
-// Generate a tiny portrait-oriented PNG once per function instance. Lives
-// in module scope so repeat invocations reuse the bytes. imagescript is the
-// same dep the FASHN mock compositor already uses.
-let cachedPlaceholder: Uint8Array | null = null;
-
-async function getPlaceholderBytes(): Promise<Uint8Array> {
-  if (cachedPlaceholder) return cachedPlaceholder;
-  cachedPlaceholder = await getGradientBytes([0xfa, 0xf9, 0xf7], [0xef, 0xe1, 0xde]);
-  return cachedPlaceholder;
-}
-
-async function getGradientBytes(
-  top: [number, number, number],
-  bottom: [number, number, number]
-): Promise<Uint8Array> {
-  const { Image } = await import("https://deno.land/x/imagescript@1.2.17/mod.ts");
-
-  const W = 640;
-  const H = 800;
-  const img = new Image(W, H);
-
-  // Direct bitmap access (RGBA bytes) is simpler to reason about than
-  // packed uint32 colors and avoids sign-extension gotchas.
-  const bmp = img.bitmap as unknown as Uint8Array;
-  for (let y = 0; y < H; y++) {
-    const t = y / (H - 1);
-    const r = Math.round(top[0] + (bottom[0] - top[0]) * t);
-    const g = Math.round(top[1] + (bottom[1] - top[1]) * t);
-    const b = Math.round(top[2] + (bottom[2] - top[2]) * t);
-    const rowStart = y * W * 4;
-    for (let x = 0; x < W; x++) {
-      const i = rowStart + x * 4;
-      bmp[i] = r;
-      bmp[i + 1] = g;
-      bmp[i + 2] = b;
-      bmp[i + 3] = 255;
-    }
-  }
-
-  return await img.encode();
+async function readAsset(name: string): Promise<Uint8Array> {
+  const bytes = DEMO_ASSETS[name];
+  if (!bytes) throw new Error(`Unknown demo asset: ${name}`);
+  return bytes;
 }

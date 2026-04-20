@@ -96,6 +96,7 @@ export default function BridesListPage() {
                 <button
                   key={bride.id}
                   onClick={() => router.push(`/brides/${bride.id}`)}
+                  data-testid="bride-row"
                   className="w-full bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3 mb-2.5 flex items-center gap-3 cursor-pointer border-none text-left active:scale-[0.99] transition-transform"
                 >
                   <div className="w-12 h-12 rounded-full bg-accent-light text-accent font-semibold flex items-center justify-center shrink-0">

@@ -1,16 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { BRIDE_JPG, DRESS_JPG } from "./_fixtures";
 
 const email = process.env.STAGING_TEST_USER_EMAIL;
 const password = process.env.STAGING_TEST_USER_PASSWORD;
 const haveCreds = !!email && !!password;
-
-// 1x1 transparent PNG — compressImage returns <10MB files unchanged,
-// so this round-trips straight through storage.
-const TINY_PNG = Buffer.from(
-  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489000000" +
-    "0d49444154789c63fccfc00000000300015a915c3e0000000049454e44ae426082",
-  "hex"
-);
 
 async function login(page: Page) {
   await page.goto("/login/");
@@ -51,9 +44,9 @@ test.describe("Slice 4 — tryon started from bride page", () => {
       await page.goto("/catalog/");
       const before = await page.locator('[data-testid="dress-card"]').count();
       await page.locator('[data-testid="catalog-file-input"]').setInputFiles({
-        name: "dress.png",
-        mimeType: "image/png",
-        buffer: TINY_PNG,
+        name: "dress.jpg",
+        mimeType: "image/jpeg",
+        buffer: DRESS_JPG,
       });
       // Feature A: every upload prompts a "Name this dress" modal.
       await page.getByTestId("pending-name-input").fill(`dress-${unique}`);
@@ -71,9 +64,9 @@ test.describe("Slice 4 — tryon started from bride page", () => {
       await expect(page).toHaveURL(/\/brides\/[0-9a-f-]+\/?$/, { timeout: 10_000 });
 
       await page.locator('[data-testid="bride-photo-input"]').setInputFiles({
-        name: "bride.png",
-        mimeType: "image/png",
-        buffer: TINY_PNG,
+        name: "bride.jpg",
+        mimeType: "image/jpeg",
+        buffer: BRIDE_JPG,
       });
       await expect(page.locator("body")).toContainText("Photos · 1 / 3", { timeout: 10_000 });
 

@@ -120,6 +120,20 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+      - name: Reset staging data (wipe staging@bridal.test salon)
+        # Centralized cleanup at job start: tests assume a clean slate and
+        # don't attempt per-test teardown (which is fragile — soft-deletes
+        # leak, storage objects leak, parallel tests stomp each other).
+        # Skips gracefully if the service-role secret isn't configured yet.
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_SERVICE_ROLE: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE }}
+        run: |
+          if [ -z "$STAGING_SUPABASE_SERVICE_ROLE" ]; then
+            echo "::warning::STAGING_SUPABASE_SERVICE_ROLE not set — skipping staging reset; test data will accumulate until the secret is added."
+            exit 0
+          fi
+          npm run reset:staging -- --yes --email=staging@bridal.test
       - name: Run Playwright
         run: npm run test:e2e
         env:

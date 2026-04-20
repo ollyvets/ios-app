@@ -1,16 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { BRIDE_JPG } from "./_fixtures";
 
 const email = process.env.STAGING_TEST_USER_EMAIL;
 const password = process.env.STAGING_TEST_USER_PASSWORD;
 const haveCreds = !!email && !!password;
-
-// 1x1 transparent PNG — 67 bytes, uploads straight through compressImage
-// (well under the 10MB threshold so the client returns it unchanged).
-const TINY_PNG = Buffer.from(
-  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489000000" +
-    "0d49444154789c63fccfc00000000300015a915c3e0000000049454e44ae426082",
-  "hex"
-);
 
 async function login(page: Page) {
   await page.goto("/login/");
@@ -29,9 +22,9 @@ async function createBride(page: Page, name: string) {
 
 async function uploadTinyPhoto(page: Page, filename: string) {
   await page.setInputFiles('input[type="file"]', {
-    name: filename,
-    mimeType: "image/png",
-    buffer: TINY_PNG,
+    name: filename.replace(/\.png$/i, ".jpg"),
+    mimeType: "image/jpeg",
+    buffer: BRIDE_JPG,
   });
 }
 

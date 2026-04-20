@@ -20,13 +20,13 @@ test.describe("Slice 6 — demo auto-bride", () => {
     // 2. Lands on /home with a real session (no "Login required" redirect).
     await expect(page).toHaveURL(/\/home\/?$/, { timeout: 15_000 });
 
-    // 3. Brides list contains the pre-seeded Demo Bride.
+    // 3. Brides list contains the pre-seeded bride (random woman's name).
     await page.goto("/brides/");
-    const demoBrideRow = page.getByRole("button", { name: /Demo Bride/ });
-    await expect(demoBrideRow).toBeVisible({ timeout: 10_000 });
-    await demoBrideRow.click();
+    const firstBride = page.getByTestId("bride-row").first();
+    await expect(firstBride).toBeVisible({ timeout: 10_000 });
+    await firstBride.click();
 
-    // 4. Bride detail shows the placeholder photo — Try-on CTA enables.
+    // 4. Bride detail shows the bundled portrait — Try-on CTA enables.
     await expect(page).toHaveURL(/\/brides\/[0-9a-f-]+\/?$/, { timeout: 8_000 });
     await expect(page.locator("body")).toContainText("Photos · 1 / 3", { timeout: 10_000 });
 
@@ -36,7 +36,6 @@ test.describe("Slice 6 — demo auto-bride", () => {
 
     // 5. Tryon picker lists the three seeded dresses.
     await expect(page).toHaveURL(/\/tryon\/?$/, { timeout: 8_000 });
-    await expect(page.locator("body")).toContainText("Demo Bride");
     await expect
       .poll(async () => page.getByTestId("tryon-dress-tile").count(), { timeout: 10_000 })
       .toBeGreaterThanOrEqual(3);

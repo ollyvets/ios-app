@@ -1,14 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
+import { DRESS_JPG } from "./_fixtures";
 
 const email = process.env.STAGING_TEST_USER_EMAIL;
 const password = process.env.STAGING_TEST_USER_PASSWORD;
 const haveCreds = !!email && !!password;
-
-const TINY_PNG = Buffer.from(
-  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489000000" +
-    "0d49444154789c63fccfc00000000300015a915c3e0000000049454e44ae426082",
-  "hex"
-);
 
 async function login(page: Page) {
   await page.goto("/login/");
@@ -20,9 +15,9 @@ async function login(page: Page) {
 
 async function uploadDress(page: Page, name: string) {
   await page.locator('[data-testid="catalog-file-input"]').setInputFiles({
-    name: `${name}.png`,
-    mimeType: "image/png",
-    buffer: TINY_PNG,
+    name: `${name}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: DRESS_JPG,
   });
   await page.getByTestId("pending-name-input").fill(name);
   await page.getByRole("button", { name: /^Save$/ }).click();
@@ -82,9 +77,9 @@ test.describe("Feature A — dress names + search", () => {
     await page.goto("/catalog/");
 
     await page.locator('[data-testid="catalog-file-input"]').setInputFiles({
-      name: "invalid.png",
-      mimeType: "image/png",
-      buffer: TINY_PNG,
+      name: "invalid.jpg",
+      mimeType: "image/jpeg",
+      buffer: DRESS_JPG,
     });
 
     // Modal opens; leave name empty; Save → inline error; modal stays open.

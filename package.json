@@ -14,7 +14,8 @@
     "test:ci": "vitest run && playwright test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "reset:staging": "node scripts/reset-staging-data.mjs"
+    "reset:staging": "node scripts/reset-staging-data.mjs",
+    "generate:demo-assets": "node scripts/generate-demo-assets.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",

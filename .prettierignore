@@ -8,3 +8,6 @@ test-results
 package-lock.json
 public/sw.js
 .claude
+# Generated module with base64 demo-asset blobs; prettier chokes on the
+# multi-hundred-KB string literals and there's nothing to format.
+supabase/functions/validate-demo-pin/assets.generated.ts
