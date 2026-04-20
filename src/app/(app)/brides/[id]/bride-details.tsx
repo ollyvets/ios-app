@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
@@ -185,6 +186,7 @@ export default function BrideDetails() {
       .eq("id", deleteFittingTarget.id);
     setDeleteFittingTarget(null);
     await fetchFittings();
+    toast.success("Fitting deleted");
   };
 
   useEffect(() => {
@@ -260,10 +262,12 @@ export default function BrideDetails() {
     setBride({ ...bride, name: trimmedName, phone: trimmedPhone || null });
     setSaving(false);
     setEditOpen(false);
+    toast.success("Bride updated");
   };
 
   const handleDelete = async () => {
     if (!bride) return;
+    const name = bride.name;
     setDeleting(true);
     await supabase
       .from("brides")
@@ -272,6 +276,7 @@ export default function BrideDetails() {
     setDeleting(false);
     setDeleteOpen(false);
     router.replace("/brides");
+    toast.success(`Bride deleted: ${name}`);
   };
 
   const atCap = photos.length >= MAX_PHOTOS;
@@ -309,6 +314,7 @@ export default function BrideDetails() {
       if (insertErr) throw insertErr;
 
       await fetchPhotos();
+      toast.success("Photo added");
     } catch {
       setUploadError("Upload failed. Please try again.");
     } finally {

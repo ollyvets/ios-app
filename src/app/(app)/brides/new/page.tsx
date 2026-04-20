@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
@@ -51,6 +52,7 @@ export default function NewBridePage() {
       return;
     }
 
+    toast.success(`Bride added: ${trimmedName}`);
     router.replace(`/brides/${data.id}`);
   };
 

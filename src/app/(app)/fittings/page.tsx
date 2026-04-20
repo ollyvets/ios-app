@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
@@ -57,6 +58,7 @@ export default function FittingsPage() {
       .eq("id", deleteTarget.id);
     setDeleteTarget(null);
     fetchFittings();
+    toast.success("Fitting deleted");
   };
 
   return (
@@ -76,9 +78,18 @@ export default function FittingsPage() {
         ) : fittings.length === 0 ? (
           <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
             <div className="text-6xl text-text-tertiary">✨</div>
-            <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed">
-              No fittings yet. Create your first fitting to see generated looks here.
+            <p className="text-base font-semibold text-text-primary">No fittings yet</p>
+            <p className="text-sm text-text-secondary max-w-[260px] leading-relaxed mb-2">
+              Pick a bride and generate try-on looks. Results will show up here.
             </p>
+            <button
+              onClick={() => router.push("/brides/")}
+              aria-label="Start a fitting"
+              data-testid="fittings-empty-cta"
+              className="h-12 px-6 rounded-[var(--radius-btn)] bg-accent text-white text-[15px] font-semibold cursor-pointer shadow-[0_6px_18px_rgba(201,132,127,0.35)] border-none"
+            >
+              Start a fitting
+            </button>
           </div>
         ) : (
           fittings.map((fitting) => (

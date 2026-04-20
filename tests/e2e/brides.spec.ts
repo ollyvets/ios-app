@@ -37,8 +37,9 @@ test.describe("brides CRUD", () => {
 
     await login(page);
 
-    // Home card presence (copy changed in Slice 5 when the nav swap landed).
-    await expect(page.getByText(/pick a bride to start a try-on/i)).toBeVisible();
+    // Home hero CTA presence (copy updated when hero landed — cards still
+    // route to /brides, but the primary entry is now "Start a fitting").
+    await expect(page.getByTestId("home-start-fitting-cta")).toBeVisible();
 
     // Skip the home card click and navigate directly — more stable across
     // copy tweaks on the home page.

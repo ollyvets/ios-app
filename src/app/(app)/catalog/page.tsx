@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { TopBar } from "@/components/ui/top-bar";
@@ -137,6 +138,7 @@ export default function CatalogPage() {
         }
         throw insertErr;
       }
+      toast.success(`Dress added: ${trimmed}`);
     } catch {
       failed = true;
     }
@@ -191,16 +193,19 @@ export default function CatalogPage() {
     }
     setDresses((prev) => prev.map((d) => (d.id === editTarget.id ? { ...d, name: trimmed } : d)));
     setEditTarget(null);
+    toast.success("Name updated");
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const name = deleteTarget.name;
     await supabase
       .from("dresses")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", deleteTarget.id);
     setDeleteTarget(null);
     fetchDresses();
+    toast.success(`Dress deleted: ${name}`);
   };
 
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
