@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Wireframes — Adaptive quick-start on first-run Profile</title>
+    <style>
+      :root {
+        --bg: #faf9f7;
+        --surface: #ffffff;
+        --accent: #c9847f;
+        --accent-light: #f0e0de;
+        --text-primary: #1a1a1a;
+        --text-secondary: #6b6b6b;
+        --text-tertiary: #a0a0a0;
+        --border: #e8e4e0;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+        --radius-card: 16px;
+        --radius-btn: 12px;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #ece9e4;
+        color: var(--text-primary);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1 {
+        text-align: center;
+        font-size: 14px;
+        color: #555;
+        margin: 24px 0 8px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      p.intro {
+        text-align: center;
+        color: #777;
+        font-size: 13px;
+        max-width: 760px;
+        margin: 0 auto 32px;
+        padding: 0 16px;
+        line-height: 1.55;
+      }
+      .gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 40px 36px;
+        justify-content: center;
+        padding: 8px 16px 40px;
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .state-tag {
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent);
+        font-weight: 800;
+        background: var(--accent-light);
+        padding: 4px 10px;
+        border-radius: 10px;
+        margin-bottom: 8px;
+      }
+      .state-sub {
+        font-size: 11.5px;
+        color: #777;
+        max-width: 260px;
+        text-align: center;
+        margin: 0 0 12px;
+        line-height: 1.45;
+      }
+      .phone {
+        width: 320px;
+        height: 680px;
+        background: var(--bg);
+        border-radius: 32px;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .topbar {
+        height: 52px;
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 16px;
+        font-weight: 700;
+        gap: 8px;
+      }
+      .topbar .title {
+        flex: 1;
+      }
+      .avatar-round {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #d4c8c4;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .scroll {
+        flex: 1;
+        overflow-y: auto;
+        padding-bottom: 78px;
+      }
+
+      /* ---- welcome banner (shared across all three states) ---- */
+      .welcome {
+        margin: 12px 14px 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius-card);
+        background: linear-gradient(135deg, var(--accent-light), #f6e6e3);
+        border: 1px solid rgba(201, 132, 127, 0.25);
+        display: flex;
+        gap: 10px;
+      }
+      .welcome .spark {
+        font-size: 18px;
+        line-height: 1;
+        margin-top: 2px;
+      }
+      .welcome .t {
+        font-size: 13px;
+        font-weight: 700;
+        margin: 0 0 3px;
+      }
+      .welcome .s {
+        font-size: 11.5px;
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: 1.45;
+      }
+
+      /* ---- cover + avatar header (structural only — simplified) ---- */
+      .cover {
+        height: 78px;
+        background: linear-gradient(135deg, #d9c7c3 0%, #c1a59f 100%);
+      }
+      .avatar-band {
+        padding: 0 14px;
+        margin-top: -32px;
+        display: flex;
+        align-items: end;
+        gap: 10px;
+      }
+      .big-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: 3px solid var(--surface);
+        background: var(--accent-light);
+        color: var(--accent);
+        font-size: 18px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .salon-name {
+        font-size: 14px;
+        font-weight: 800;
+        padding-bottom: 4px;
+      }
+
+      .section-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-tertiary);
+        font-weight: 700;
+        margin: 14px 18px 6px;
+      }
+
+      /* ---- Quick-start card ---- */
+      .qs-card {
+        margin: 0 14px 10px;
+        background: var(--surface);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .qs-card .thumb {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, var(--accent-light), #dcc5c3);
+        color: var(--accent);
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .qs-card .body {
+        flex: 1;
+        min-width: 0;
+      }
+      .qs-card .t {
+        font-size: 13.5px;
+        font-weight: 700;
+      }
+      .qs-card .s {
+        font-size: 11.5px;
+        color: var(--text-secondary);
+        line-height: 1.45;
+        margin-top: 1px;
+      }
+      .qs-card .go {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      /* ---- Usage placeholder (just to show layout) ---- */
+      .usage-card {
+        margin: 0 14px 10px;
+        background: var(--surface);
+        border-radius: var(--radius-card);
+        box-shadow: var(--shadow-card);
+        padding: 12px 14px;
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .usage-card .bar {
+        height: 5px;
+        margin-top: 6px;
+        background: var(--border);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .usage-card .bar > span {
+        display: block;
+        height: 100%;
+        width: 3%;
+        background: var(--accent);
+      }
+
+      /* ---- Continue sticky ---- */
+      .sticky-cta {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 64px;
+        padding: 14px 14px 10px;
+        background: linear-gradient(to top, var(--bg), rgba(250, 249, 247, 0.85), transparent);
+      }
+      .sticky-cta button {
+        width: 100%;
+        height: 44px;
+        border-radius: var(--radius-btn);
+        background: var(--accent);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: none;
+        box-shadow: 0 6px 18px rgba(201, 132, 127, 0.35);
+      }
+
+      /* ---- Bottom nav ---- */
+      .nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 64px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+      }
+      .nav .tab {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        color: var(--text-tertiary);
+        font-size: 10px;
+        position: relative;
+      }
+      .nav .tab.active {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .nav .tab .ico {
+        font-size: 15px;
+      }
+      .nav .tab.active::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 30%;
+        right: 30%;
+        height: 3px;
+        background: var(--accent);
+        border-radius: 0 0 3px 3px;
+      }
+
+      /* ---- notes panel ---- */
+      .notes {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 18px 22px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--text-primary);
+      }
+      .notes h2 {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #666;
+        margin: 0 0 10px;
+      }
+      .notes ul {
+        margin: 0 0 14px;
+        padding-left: 20px;
+      }
+      .notes li {
+        margin-bottom: 5px;
+      }
+      .notes code {
+        background: #f2efea;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .spacer {
+        height: 48px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+        margin: 8px 0 18px;
+      }
+      table th,
+      table td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      table th {
+        background: #f6f3ef;
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #666;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Adaptive quick-start — first-run Profile</h1>
+    <p class="intro">
+      First-run Profile card adapts to what the user has set up. Stays visible until the user taps
+      <b>Continue to Home</b> (which stamps <code>onboarded_at</code>). The three states below cover
+      a new user progressing through setup and coming back to Profile between steps.
+    </p>
+
+    <div class="gallery">
+      <!-- ============ STATE 1 ============ -->
+      <div class="col">
+        <div class="state-tag">State 1</div>
+        <p class="state-sub">No dresses yet — point to Catalog. (This is the current behavior.)</p>
+        <div class="phone">
+          <div class="topbar">
+            <div class="title">Profile</div>
+            <div class="avatar-round">S</div>
+          </div>
+          <div class="scroll">
+            <div class="welcome">
+              <div class="spark">✨</div>
+              <div>
+                <div class="t">Welcome to your studio</div>
+                <div class="s">Let's set up your first dress so you can start fitting brides.</div>
+              </div>
+            </div>
+            <div class="cover"></div>
+            <div class="avatar-band">
+              <div class="big-avatar">S</div>
+              <div class="salon-name">Studio</div>
+            </div>
+            <div class="section-label">Quick start</div>
+            <div class="qs-card">
+              <div class="thumb">👗</div>
+              <div class="body">
+                <div class="t">Add your first dress</div>
+                <div class="s">Upload a dress photo so you can generate try-ons for brides.</div>
+              </div>
+              <div class="go">→</div>
+            </div>
+            <div class="section-label">Usage</div>
+            <div class="usage-card">
+              Used: 0 of 200
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+          <div class="sticky-cta">
+            <button>Continue to Home →</button>
+          </div>
+          <div class="nav">
+            <div class="tab"><span class="ico">🏠</span>Home</div>
+            <div class="tab"><span class="ico">👗</span>Catalog</div>
+            <div class="tab"><span class="ico">♡</span>Brides</div>
+            <div class="tab"><span class="ico">✨</span>Fittings</div>
+            <div class="tab active"><span class="ico">👤</span>Profile</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ STATE 2 ============ -->
+      <div class="col">
+        <div class="state-tag">State 2</div>
+        <p class="state-sub">
+          User added a dress and came back to Profile — now point to the next step.
+        </p>
+        <div class="phone">
+          <div class="topbar">
+            <div class="title">Profile</div>
+            <div class="avatar-round">S</div>
+          </div>
+          <div class="scroll">
+            <div class="welcome">
+              <div class="spark">✨</div>
+              <div>
+                <div class="t">Great, your first dress is in</div>
+                <div class="s">Now add a bride to try it on — you can add her photo next.</div>
+              </div>
+            </div>
+            <div class="cover"></div>
+            <div class="avatar-band">
+              <div class="big-avatar">S</div>
+              <div class="salon-name">Studio</div>
+            </div>
+            <div class="section-label">Quick start</div>
+            <div class="qs-card">
+              <div class="thumb">♡</div>
+              <div class="body">
+                <div class="t">Add your first bride</div>
+                <div class="s">Add a bride so you can try dresses on her photo.</div>
+              </div>
+              <div class="go">→</div>
+            </div>
+            <div class="section-label">Usage</div>
+            <div class="usage-card">
+              Used: 0 of 200
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+          <div class="sticky-cta">
+            <button>Continue to Home →</button>
+          </div>
+          <div class="nav">
+            <div class="tab"><span class="ico">🏠</span>Home</div>
+            <div class="tab"><span class="ico">👗</span>Catalog</div>
+            <div class="tab"><span class="ico">♡</span>Brides</div>
+            <div class="tab"><span class="ico">✨</span>Fittings</div>
+            <div class="tab active"><span class="ico">👤</span>Profile</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ STATE 3 ============ -->
+      <div class="col">
+        <div class="state-tag">State 3</div>
+        <p class="state-sub">Dress + bride exist — setup done. Drop the card, keep Continue.</p>
+        <div class="phone">
+          <div class="topbar">
+            <div class="title">Profile</div>
+            <div class="avatar-round">S</div>
+          </div>
+          <div class="scroll">
+            <div class="welcome">
+              <div class="spark">🎉</div>
+              <div>
+                <div class="t">You're ready</div>
+                <div class="s">Tap Continue to start generating try-ons.</div>
+              </div>
+            </div>
+            <div class="cover"></div>
+            <div class="avatar-band">
+              <div class="big-avatar">S</div>
+              <div class="salon-name">Studio</div>
+            </div>
+            <div class="section-label">Usage</div>
+            <div class="usage-card">
+              Used: 0 of 200
+              <div class="bar"><span></span></div>
+            </div>
+          </div>
+          <div class="sticky-cta">
+            <button>Continue to Home →</button>
+          </div>
+          <div class="nav">
+            <div class="tab"><span class="ico">🏠</span>Home</div>
+            <div class="tab"><span class="ico">👗</span>Catalog</div>
+            <div class="tab"><span class="ico">♡</span>Brides</div>
+            <div class="tab"><span class="ico">✨</span>Fittings</div>
+            <div class="tab active"><span class="ico">👤</span>Profile</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h2>State rules</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>dresses</th>
+            <th>brides</th>
+            <th>Card shown</th>
+            <th>Welcome copy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>0</td>
+            <td>—</td>
+            <td>Add your first dress → <code>/catalog</code></td>
+            <td>Welcome to your studio</td>
+          </tr>
+          <tr>
+            <td>1+</td>
+            <td>0</td>
+            <td>Add your first bride → <code>/brides/new</code></td>
+            <td>Great, your first dress is in</td>
+          </tr>
+          <tr>
+            <td>1+</td>
+            <td>1+</td>
+            <td><i>hide card</i></td>
+            <td>You're ready</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Implementation notes</h2>
+      <ul>
+        <li>
+          On Profile mount, if <code>isFirstRun</code>, fire two tiny count queries:
+          <code>dresses</code> (salon_id=me, deleted_at is null) and <code>brides</code> (same).
+          <code>head: true, count: "exact"</code> so no rows return.
+        </li>
+        <li>
+          Freeze the counts into <code>quickStartState</code> once loaded, similar to how
+          <code>isFirstRun</code> itself snapshots <code>profile.onboarded_at</code> in
+          <code>settings/page.tsx:98-102</code>.
+        </li>
+        <li>
+          Render card conditionally: state 1 → current button (unchanged); state 2 → new button
+          routing to <code>/brides/new/</code>; state 3 → null (hide the "Quick start" section).
+        </li>
+        <li>
+          Welcome banner copy adapts too — three flavors matching the table above. Keep same
+          gradient + icon (🎉 for state 3, ✨ for states 1–2).
+        </li>
+      </ul>
+
+      <h2>Scope edges</h2>
+      <ul>
+        <li>
+          <b>No state for "has bride, no dress"</b> — brides require a dress downstream anyway, and
+          the user shouldn't reach this state via the Profile quick-start (state 1 points to
+          Catalog). Leaving it to progress through the happy path.
+        </li>
+        <li>
+          <b>No "upload a photo" state</b> — that lives inside <code>/brides/[id]/</code> and has
+          its own clear empty state. Don't duplicate the affordance from Profile.
+        </li>
+        <li>
+          <b>E2E coverage:</b> extend <code>first-login.spec.ts</code> to assert state 1 card; add a
+          second test that seeds one dress (via service-role) and asserts state 2 copy. Skip state 3
+          in E2E — covered by existing first-login test that just taps Continue.
+        </li>
+      </ul>
+    </div>
+    <div class="spacer"></div>
+  </body>
+</html>

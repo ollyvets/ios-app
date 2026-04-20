@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
 import { StickyAddCTA } from "@/components/sticky-add-cta";
-import { Pencil, Camera, Sparkles, ArrowRight } from "lucide-react";
+import { Pencil, Camera, Sparkles, ArrowRight, Heart, PartyPopper } from "lucide-react";
 
 const NAME_MIN = 1;
 const NAME_MAX = 80;
@@ -47,6 +47,14 @@ export default function ProfilePage() {
   // onboarded_at on the Continue-to-Home tap. The effect below captures it
   // once the profile first loads.
   const [isFirstRun, setIsFirstRun] = useState<boolean | null>(null);
+
+  // Adaptive quick-start: snapshot dress + bride counts once when first-run
+  // Profile mounts so the card doesn't flicker while a user is mid-flow.
+  // State stays frozen until the user navigates away and comes back
+  // (component remounts), which is exactly when we want the next step to
+  // appear.
+  type QuickStart = "add-dress" | "add-bride" | "done";
+  const [quickStart, setQuickStart] = useState<QuickStart | null>(null);
 
   const avatarRef = useRef<HTMLInputElement>(null);
   const coverRef = useRef<HTMLInputElement>(null);
@@ -100,6 +108,35 @@ export default function ProfilePage() {
       setIsFirstRun(!profile.onboarded_at);
     }
   }, [profile, isFirstRun]);
+
+  // Snapshot the adaptive quick-start state once for first-run users. Two
+  // count-only queries keep this cheap. State is frozen — it only refreshes
+  // when the component remounts (i.e. the user navigates back to Profile).
+  useEffect(() => {
+    if (!isFirstRun || quickStart !== null || !salonId) return;
+    let cancelled = false;
+    (async () => {
+      const [{ count: dressCount }, { count: brideCount }] = await Promise.all([
+        supabase
+          .from("dresses")
+          .select("id", { count: "exact", head: true })
+          .eq("salon_id", salonId)
+          .is("deleted_at", null),
+        supabase
+          .from("brides")
+          .select("id", { count: "exact", head: true })
+          .eq("salon_id", salonId)
+          .is("deleted_at", null),
+      ]);
+      if (cancelled) return;
+      const dresses = dressCount ?? 0;
+      const brides = brideCount ?? 0;
+      setQuickStart(dresses === 0 ? "add-dress" : brides === 0 ? "add-bride" : "done");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isFirstRun, quickStart, salonId]);
 
   const handleLogout = async () => {
     await signOut();
@@ -277,15 +314,42 @@ export default function ProfilePage() {
         {isFirstRun && (
           <div
             data-testid="welcome-banner"
+            data-quick-start={quickStart ?? "loading"}
             className="m-4 p-4 rounded-[var(--radius-card)] border border-accent/25 bg-gradient-to-br from-accent-light to-[#f6e6e3] flex gap-3"
           >
-            <Sparkles size={22} className="text-accent shrink-0 mt-0.5" />
+            {quickStart === "done" ? (
+              <PartyPopper size={22} className="text-accent shrink-0 mt-0.5" />
+            ) : (
+              <Sparkles size={22} className="text-accent shrink-0 mt-0.5" />
+            )}
             <div>
-              <p className="text-[14px] font-bold text-text-primary">Welcome to Bridal Studio</p>
-              <p className="text-[12px] text-text-secondary leading-relaxed mt-1">
-                Let&apos;s get you set up — add a salon name, upload a cover, and add your first
-                dress so you can start try-ons.
-              </p>
+              {quickStart === "add-bride" ? (
+                <>
+                  <p className="text-[14px] font-bold text-text-primary">
+                    Great, your first dress is in
+                  </p>
+                  <p className="text-[12px] text-text-secondary leading-relaxed mt-1">
+                    Now add a bride to try it on — you can add her photo next.
+                  </p>
+                </>
+              ) : quickStart === "done" ? (
+                <>
+                  <p className="text-[14px] font-bold text-text-primary">You&apos;re ready</p>
+                  <p className="text-[12px] text-text-secondary leading-relaxed mt-1">
+                    Tap Continue to start generating try-ons.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[14px] font-bold text-text-primary">
+                    Welcome to Bridal Studio
+                  </p>
+                  <p className="text-[12px] text-text-secondary leading-relaxed mt-1">
+                    Let&apos;s get you set up — add a salon name, upload a cover, and add your first
+                    dress so you can start try-ons.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -368,13 +432,13 @@ export default function ProfilePage() {
         )}
 
         <div className="px-4">
-          {isFirstRun && (
+          {isFirstRun && quickStart === "add-dress" && (
             <>
               <p className="text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 mt-2">
                 Quick start
               </p>
               <button
-                onClick={() => router.push("/catalog")}
+                onClick={() => router.push("/catalog/")}
                 data-testid="first-run-add-dress"
                 aria-label="Add your first dress"
                 className="w-full bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3.5 mb-1 flex items-center gap-3.5 cursor-pointer border-none text-left active:scale-[0.99] transition-transform"
@@ -395,9 +459,40 @@ export default function ProfilePage() {
             </>
           )}
 
+          {isFirstRun && quickStart === "add-bride" && (
+            <>
+              <p className="text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 mt-2">
+                Quick start
+              </p>
+              <button
+                onClick={() => router.push("/brides/new/")}
+                data-testid="first-run-add-bride"
+                aria-label="Add your first bride"
+                className="w-full bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3.5 mb-1 flex items-center gap-3.5 cursor-pointer border-none text-left active:scale-[0.99] transition-transform"
+              >
+                <div className="w-[52px] h-[52px] rounded-xl bg-gradient-to-br from-accent-light to-[#dcc5c3] text-accent flex items-center justify-center shrink-0">
+                  <Heart size={22} className="text-accent" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-bold text-text-primary">Add your first bride</p>
+                  <p className="text-[12px] text-text-secondary leading-relaxed mt-0.5">
+                    Add a bride so you can try dresses on her photo.
+                  </p>
+                </div>
+                <span className="w-8 h-8 rounded-full bg-accent text-white flex items-center justify-center shrink-0">
+                  <ArrowRight size={16} />
+                </span>
+              </button>
+            </>
+          )}
+
           {/* Usage */}
           <p
-            className={`text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 ${isFirstRun ? "mt-5" : "mt-2"}`}
+            className={`text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 ${
+              isFirstRun && (quickStart === "add-dress" || quickStart === "add-bride")
+                ? "mt-5"
+                : "mt-2"
+            }`}
           >
             Usage
           </p>
