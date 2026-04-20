@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "reset:staging": "node scripts/reset-staging-data.mjs",
-    "generate:demo-assets": "node scripts/generate-demo-assets.mjs"
+    "generate:demo-assets": "node scripts/generate-demo-assets.mjs",
+    "db:push": "node scripts/supabase-db-push.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
