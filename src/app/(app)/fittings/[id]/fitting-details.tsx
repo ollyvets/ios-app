@@ -239,8 +239,39 @@ export default function FittingDetails() {
         }
       />
 
-      {/* Sticky bulk bar */}
-      {successfulImages.length > 0 && (
+      {/* Sticky progress banner while generating */}
+      {fitting?.status === "processing" && images.length > 0 && (
+        <div
+          className="bg-surface border-b border-border px-4 py-3 shrink-0"
+          data-testid="fitting-progress-banner"
+        >
+          <p className="text-[13px] font-semibold text-text-primary mb-1.5">
+            {processingImages.length === images.length
+              ? "Starting…"
+              : `Look ${successfulImages.length + failedImages.length} of ${images.length} ready…`}
+          </p>
+          <div className="w-full h-1.5 progress-track rounded-full overflow-hidden mb-1.5 relative">
+            {successfulImages.length + failedImages.length > 0 ? (
+              <div
+                className="h-full bg-accent rounded-full transition-all duration-700 ease-out"
+                style={{
+                  width: `${Math.round(
+                    ((successfulImages.length + failedImages.length) / images.length) * 100
+                  )}%`,
+                }}
+              />
+            ) : (
+              <div className="h-full bg-accent rounded-full w-[40%] animate-indeterminate" />
+            )}
+          </div>
+          <p className="text-[11px] text-text-tertiary leading-relaxed">
+            You can close this tab — we&apos;ll finish in the background.
+          </p>
+        </div>
+      )}
+
+      {/* Sticky bulk bar (only once everything is done) */}
+      {successfulImages.length > 0 && processingImages.length === 0 && (
         <div className="bg-surface border-b border-border px-4 py-2.5 flex gap-2.5 shrink-0">
           <button
             onClick={handleDownloadAll}
