@@ -55,6 +55,9 @@ test.describe("Slice 4 — tryon started from bride page", () => {
         mimeType: "image/png",
         buffer: TINY_PNG,
       });
+      // Feature A: every upload prompts a "Name this dress" modal.
+      await page.getByTestId("pending-name-input").fill(`dress-${unique}`);
+      await page.getByRole("button", { name: /^Save$/ }).click();
       await expect
         .poll(async () => page.locator('[data-testid="dress-card"]').count(), {
           timeout: 15_000,

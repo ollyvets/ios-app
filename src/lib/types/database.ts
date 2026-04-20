@@ -13,6 +13,7 @@ export type Dress = {
   id: string;
   salon_id: string;
   image_path: string;
+  name: string;
   created_at: string;
   deleted_at: string | null;
 };
@@ -81,8 +82,8 @@ export type Database = {
       };
       dresses: {
         Row: Dress;
-        Insert: { salon_id: string; image_path: string };
-        Update: { deleted_at?: string | null };
+        Insert: { salon_id: string; image_path: string; name: string };
+        Update: { name?: string; deleted_at?: string | null };
         Relationships: [];
       };
       brides: {

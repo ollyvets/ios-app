@@ -1,26 +1,40 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { TopBar } from "@/components/ui/top-bar";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Trash2, ImageOff } from "lucide-react";
+import { Pencil, ImageOff, Search } from "lucide-react";
 import type { Dress } from "@/lib/types/database";
 import { compressImage, pickExtension } from "@/lib/compress";
-import { formatDressDate } from "@/lib/format";
 
 const MAX_DRESSES = 50;
+const NAME_MAX = 60;
 
 export default function CatalogPage() {
   const { user, isDemo } = useAuth();
   const [dresses, setDresses] = useState<Dress[]>([]);
   const [loading, setLoading] = useState(true);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 });
+  const [filter, setFilter] = useState("");
   const [uploadError, setUploadError] = useState<string | null>(null);
+
+  // Upload queue: one "Name this dress" modal per picked file.
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [pendingIndex, setPendingIndex] = useState(0);
+  const [pendingName, setPendingName] = useState("");
+  const [pendingError, setPendingError] = useState<string | null>(null);
+  const [uploadingOne, setUploadingOne] = useState(false);
+  const [pendingPreview, setPendingPreview] = useState<string | null>(null);
+
+  // Edit + delete
+  const [editTarget, setEditTarget] = useState<Dress | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Dress | null>(null);
+
   const [limitModal, setLimitModal] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -50,78 +64,133 @@ export default function CatalogPage() {
     fileRef.current?.click();
   };
 
-  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    if (fileRef.current) fileRef.current.value = "";
     if (!files.length || !salonId) return;
 
     const available = MAX_DRESSES - dresses.length;
-    const toUpload = files.slice(0, available);
+    const toQueue = files.slice(0, available);
+    setPendingFiles(toQueue);
+    setPendingIndex(0);
+    setPendingName("");
+    setPendingError(null);
+    setUploadError(
+      files.length > available
+        ? `Only ${available} can be added — catalog limit is ${MAX_DRESSES}.`
+        : null
+    );
+  };
 
-    setUploading(true);
-    setUploadError(null);
-    setUploadProgress({ done: 0, total: toUpload.length });
+  // Generate + revoke an object URL for the current pending file so the
+  // modal can preview it. One-off per file; cleaned up on index change.
+  useEffect(() => {
+    const file = pendingFiles[pendingIndex];
+    if (!file) {
+      setPendingPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPendingPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pendingFiles, pendingIndex]);
 
-    let failures = 0;
-    for (let i = 0; i < toUpload.length; i++) {
-      const file = toUpload[i];
+  const handleQueueSkipAll = () => {
+    setPendingFiles([]);
+    setPendingIndex(0);
+    setPendingName("");
+    setPendingError(null);
+  };
+
+  const handleQueueSave = async () => {
+    const file = pendingFiles[pendingIndex];
+    if (!file || !salonId) return;
+
+    const trimmed = pendingName.trim();
+    if (trimmed.length < 1 || trimmed.length > NAME_MAX) {
+      setPendingError("Name must be 1–60 characters.");
+      return;
+    }
+
+    setUploadingOne(true);
+    setPendingError(null);
+
+    let failed = false;
+    try {
       const compressed = await compressImage(file);
       const ext = pickExtension(file.name);
       const path = `${salonId}/${crypto.randomUUID()}.${ext}`;
 
-      // Step 1: upload the file. Any failure — storage-js returning an
-      // error, throwing, or a network drop — must block the DB insert,
-      // since an orphan row with no backing object is the exact bug here.
-      let uploadOk = false;
-      try {
-        const { error: uploadErr } = await supabase.storage
-          .from("dresses")
-          .upload(path, compressed, {
-            contentType: compressed.type || "image/jpeg",
-          });
-        uploadOk = !uploadErr;
-      } catch {
-        uploadOk = false;
-      }
-      if (!uploadOk) {
-        failures++;
-        setUploadProgress({ done: i + 1, total: toUpload.length });
-        continue;
-      }
+      const { error: uploadErr } = await supabase.storage.from("dresses").upload(path, compressed, {
+        contentType: compressed.type || "image/jpeg",
+      });
+      if (uploadErr) throw uploadErr;
 
-      // Step 2: insert the DB row. If this fails, best-effort-remove the
-      // storage file so we don't leak an unreferenced object.
-      let insertOk = false;
-      try {
-        const { error: insertErr } = await supabase.from("dresses").insert({
-          salon_id: salonId,
-          image_path: path,
-        });
-        insertOk = !insertErr;
-      } catch {
-        insertOk = false;
-      }
-      if (!insertOk) {
+      const { error: insertErr } = await supabase
+        .from("dresses")
+        .insert({ salon_id: salonId, image_path: path, name: trimmed });
+      if (insertErr) {
         try {
           await supabase.storage.from("dresses").remove([path]);
         } catch {
-          /* best-effort; a tiny storage orphan is strictly better than a DB orphan */
+          /* best-effort */
         }
-        failures++;
+        throw insertErr;
       }
-
-      setUploadProgress({ done: i + 1, total: toUpload.length });
+    } catch {
+      failed = true;
     }
 
-    setUploading(false);
-    if (fileRef.current) fileRef.current.value = "";
-    if (failures > 0) {
-      setUploadError(
-        failures === toUpload.length
-          ? "Upload failed. Please try again."
-          : `Upload failed for ${failures} of ${toUpload.length} dresses. The rest uploaded.`
-      );
+    setUploadingOne(false);
+
+    // Advance queue regardless of failure — user shouldn't be stuck on a
+    // single bad file. Surface the error as a banner after the queue.
+    const nextIndex = pendingIndex + 1;
+    if (failed) {
+      setUploadError(`Upload failed for "${file.name}". The rest continued.`);
     }
-    fetchDresses();
+
+    if (nextIndex >= pendingFiles.length) {
+      setPendingFiles([]);
+      setPendingIndex(0);
+      setPendingName("");
+      await fetchDresses();
+    } else {
+      setPendingIndex(nextIndex);
+      setPendingName("");
+      await fetchDresses();
+    }
+  };
+
+  const openEdit = (dress: Dress) => {
+    setEditTarget(dress);
+    setEditName(dress.name);
+    setEditError(null);
+  };
+
+  const handleEditSave = async () => {
+    if (!editTarget) return;
+    const trimmed = editName.trim();
+    if (trimmed.length < 1 || trimmed.length > NAME_MAX) {
+      setEditError("Name must be 1–60 characters.");
+      return;
+    }
+    if (trimmed === editTarget.name) {
+      setEditTarget(null);
+      return;
+    }
+    setSavingEdit(true);
+    const { error } = await supabase
+      .from("dresses")
+      .update({ name: trimmed })
+      .eq("id", editTarget.id);
+    setSavingEdit(false);
+    if (error) {
+      setEditError("Could not save. Please try again.");
+      return;
+    }
+    setDresses((prev) => prev.map((d) => (d.id === editTarget.id ? { ...d, name: trimmed } : d)));
+    setEditTarget(null);
   };
 
   const handleDelete = async () => {
@@ -171,6 +240,12 @@ export default function CatalogPage() {
       return next;
     });
 
+  const filtered = useMemo(() => {
+    const q = filter.trim().toLowerCase();
+    if (!q) return dresses;
+    return dresses.filter((d) => d.name.toLowerCase().includes(q));
+  }, [dresses, filter]);
+
   if (isDemo) {
     return (
       <>
@@ -184,6 +259,9 @@ export default function CatalogPage() {
       </>
     );
   }
+
+  const currentPendingFile = pendingFiles[pendingIndex];
+  const queueOpen = !!currentPendingFile;
 
   return (
     <>
@@ -210,23 +288,25 @@ export default function CatalogPage() {
       />
 
       <div className="flex-1 overflow-y-auto scrollbar-hide p-4">
-        {uploading && (
-          <div className="bg-surface border border-border rounded-xl p-3.5 mb-3">
-            <p className="text-[13px] text-text-secondary mb-2">
-              Uploading {uploadProgress.done} of {uploadProgress.total}...
-            </p>
-            <div className="h-1.5 bg-border rounded-full overflow-hidden">
-              <div
-                className="h-full bg-accent rounded-full transition-[width] duration-400"
-                style={{
-                  width: `${(uploadProgress.done / uploadProgress.total) * 100}%`,
-                }}
-              />
-            </div>
+        {!loading && dresses.length > 0 && (
+          <div className="relative mb-3">
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none"
+            />
+            <input
+              type="text"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Search dresses…"
+              aria-label="Search dresses"
+              data-testid="dress-search"
+              className="w-full bg-surface border border-border rounded-[var(--radius-btn)] pl-9 pr-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-tertiary outline-none focus:border-accent"
+            />
           </div>
         )}
 
-        {uploadError && !uploading && (
+        {uploadError && (
           <div
             role="alert"
             className="bg-surface border border-danger/40 rounded-xl p-3.5 mb-3 text-[13px] text-danger"
@@ -237,16 +317,19 @@ export default function CatalogPage() {
 
         {!loading && dresses.length > 0 && (
           <p className="text-[13px] text-text-secondary mb-3">
-            {dresses.length} of {MAX_DRESSES} dresses
+            {filter
+              ? `${filtered.length} of ${dresses.length}`
+              : `${dresses.length} of ${MAX_DRESSES}`}{" "}
+            dresses
           </p>
         )}
 
         {loading ? (
-          <>
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-shimmer rounded-xl h-[200px] mb-3" />
+          <div className="grid grid-cols-3 gap-2">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="aspect-[3/4] animate-shimmer rounded-xl" />
             ))}
-          </>
+          </div>
         ) : dresses.length === 0 ? (
           <div className="flex flex-col items-center justify-center pt-16 text-center gap-3">
             <div className="text-6xl text-text-tertiary">👗</div>
@@ -254,54 +337,158 @@ export default function CatalogPage() {
               No dresses yet. Add your first dress to start creating fittings.
             </p>
           </div>
+        ) : filtered.length === 0 ? (
+          <p className="text-[13px] text-text-secondary text-center pt-6">
+            No dresses match &ldquo;{filter.trim()}&rdquo;.
+          </p>
         ) : (
-          dresses.map((dress) => {
-            const url = imageUrls[dress.id];
-            const isBroken = brokenIds.has(dress.id) || (urlsLoaded && !url);
-            return (
-              <div
-                key={dress.id}
-                data-testid="dress-card"
-                className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] mb-3 overflow-hidden"
-              >
-                <div className="w-full relative">
-                  {isBroken ? (
-                    <div className="w-full h-[200px] bg-bg flex flex-col items-center justify-center gap-2 text-text-tertiary border-b border-border">
-                      <ImageOff size={28} />
-                      <p className="text-[12px] px-4 text-center">
-                        Image missing. This dress record can be deleted below.
-                      </p>
-                    </div>
-                  ) : url ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={url}
-                      alt="Dress"
-                      className="w-full h-auto block"
-                      loading="lazy"
-                      onError={() => markBroken(dress.id)}
-                    />
-                  ) : (
-                    <div className="w-full h-[200px] animate-shimmer" />
-                  )}
-                </div>
-                <div className="flex items-center justify-between px-3.5 py-3">
-                  <span className="text-[13px] text-text-secondary">
-                    {formatDressDate(dress.created_at)}
-                  </span>
+          <div className="grid grid-cols-3 gap-2">
+            {filtered.map((dress) => {
+              const url = imageUrls[dress.id];
+              const isBroken = brokenIds.has(dress.id) || (urlsLoaded && !url);
+              return (
+                <div key={dress.id} data-testid="dress-card" className="flex flex-col gap-1">
                   <button
-                    onClick={() => setDeleteTarget(dress)}
-                    aria-label="Delete dress"
-                    className="w-9 h-9 flex items-center justify-center rounded-lg bg-transparent border-none cursor-pointer transition-colors active:bg-bg"
+                    onClick={() => openEdit(dress)}
+                    aria-label={`Edit ${dress.name}`}
+                    className="aspect-[3/4] rounded-xl bg-accent-light/60 relative overflow-hidden border-none p-0 cursor-pointer active:scale-[0.98] transition-transform"
                   >
-                    <Trash2 size={18} className="text-text-tertiary" />
+                    {isBroken ? (
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-text-tertiary">
+                        <ImageOff size={20} />
+                        <p className="text-[10px] px-2 text-center">Image missing</p>
+                      </div>
+                    ) : url ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={url}
+                        alt={dress.name}
+                        className="w-full h-full object-cover"
+                        loading="lazy"
+                        onError={() => markBroken(dress.id)}
+                      />
+                    ) : (
+                      <div className="w-full h-full animate-shimmer" />
+                    )}
+                    <span className="absolute top-1.5 right-1.5 w-6 h-6 bg-white/90 rounded-full flex items-center justify-center">
+                      <Pencil size={11} className="text-text-primary" />
+                    </span>
                   </button>
+                  <p
+                    className="text-[11px] font-medium text-text-primary text-center leading-tight px-0.5 min-h-[26px] line-clamp-2"
+                    data-testid="dress-name"
+                  >
+                    {dress.name}
+                  </p>
                 </div>
-              </div>
-            );
-          })
+              );
+            })}
+          </div>
         )}
       </div>
+
+      {/* Name-the-dress modal (queue). Backdrop tap is a no-op so the
+          user can't accidentally drop the remaining files — they must
+          press "Skip all" or "Save" deliberately. */}
+      <Modal
+        open={queueOpen}
+        onClose={() => {}}
+        title="Name this dress"
+        actions={
+          <>
+            <Button variant="ghost" onClick={handleQueueSkipAll} disabled={uploadingOne}>
+              Skip all
+            </Button>
+            <Button onClick={handleQueueSave} loading={uploadingOne} disabled={uploadingOne}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        {pendingPreview && (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={pendingPreview}
+            alt="Dress preview"
+            className="w-20 aspect-[3/4] object-cover rounded-lg mb-3"
+          />
+        )}
+        <label htmlFor="pending-name" className="block text-[13px] text-text-secondary mb-1.5">
+          Name
+        </label>
+        <input
+          id="pending-name"
+          type="text"
+          value={pendingName}
+          onChange={(e) => setPendingName(e.target.value)}
+          maxLength={NAME_MAX}
+          placeholder="e.g. Lace A-line, ivory"
+          data-testid="pending-name-input"
+          autoFocus
+          className="w-full bg-surface border border-border rounded-[var(--radius-btn)] px-3 py-2.5 text-[15px] outline-none focus:border-accent"
+        />
+        <div className="flex justify-between mt-1 text-[11px] text-text-tertiary">
+          <span className={pendingError ? "text-danger" : ""}>{pendingError || "\u00a0"}</span>
+          <span>
+            {pendingName.length} / {NAME_MAX}
+          </span>
+        </div>
+        {pendingFiles.length > 1 && (
+          <p className="text-[12px] text-text-secondary mt-3">
+            {pendingIndex + 1} of {pendingFiles.length} · &ldquo;Skip all&rdquo; cancels remaining
+            uploads.
+          </p>
+        )}
+      </Modal>
+
+      {/* Rename modal (click a tile) */}
+      <Modal
+        open={!!editTarget}
+        onClose={() => setEditTarget(null)}
+        title="Edit dress"
+        actions={
+          <>
+            <Button variant="ghost" onClick={() => setEditTarget(null)} disabled={savingEdit}>
+              Cancel
+            </Button>
+            <Button onClick={handleEditSave} loading={savingEdit} disabled={savingEdit}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <label htmlFor="edit-name" className="block text-[13px] text-text-secondary mb-1.5">
+          Name
+        </label>
+        <input
+          id="edit-name"
+          type="text"
+          value={editName}
+          onChange={(e) => setEditName(e.target.value)}
+          maxLength={NAME_MAX}
+          data-testid="edit-name-input"
+          className="w-full bg-surface border border-border rounded-[var(--radius-btn)] px-3 py-2.5 text-[15px] outline-none focus:border-accent"
+        />
+        <div className="flex justify-between mt-1 text-[11px] text-text-tertiary">
+          <span className={editError ? "text-danger" : ""}>{editError || "\u00a0"}</span>
+          <span>
+            {editName.length} / {NAME_MAX}
+          </span>
+        </div>
+
+        <button
+          onClick={() => {
+            if (editTarget) {
+              setDeleteTarget(editTarget);
+              setEditTarget(null);
+            }
+          }}
+          disabled={savingEdit}
+          className="mt-4 text-[13px] text-danger font-semibold bg-transparent border-none cursor-pointer disabled:opacity-50"
+        >
+          Delete dress
+        </button>
+      </Modal>
 
       {/* Limit modal */}
       <Modal
@@ -317,7 +504,7 @@ export default function CatalogPage() {
       <Modal
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Delete Dress"
+        title="Delete dress"
         actions={
           <>
             <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
@@ -329,7 +516,8 @@ export default function CatalogPage() {
           </>
         }
       >
-        Remove this dress from your catalog?
+        Remove {deleteTarget ? <strong>{deleteTarget.name}</strong> : "this dress"} from your
+        catalog?
       </Modal>
     </>
   );

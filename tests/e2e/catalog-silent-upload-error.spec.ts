@@ -37,8 +37,9 @@ test.describe("catalog-silent-upload-error regression", () => {
     await login(page);
     await page.goto("/catalog/");
 
-    // Wait for any initial load — dress list may be empty or populated.
-    await page.waitForLoadState("networkidle");
+    // domcontentloaded is enough — networkidle can hang if anything is
+    // long-polling (e.g. supabase-js realtime).
+    await page.waitForLoadState("domcontentloaded");
     const countBefore = await readDressCount(page);
 
     // Simulate a transient storage failure — the original bug symptom.
@@ -68,24 +69,29 @@ test.describe("catalog-silent-upload-error regression", () => {
       }
     );
 
-    await page.setInputFiles('input[type="file"]', {
+    // Feature A: every upload now goes through a "Name this dress" modal
+    // queue. Pick the file, fill a name, click Save to trigger the upload.
+    await page.locator('[data-testid="catalog-file-input"]').setInputFiles({
       name: "fail.png",
       mimeType: "image/png",
       buffer: TINY_PNG,
     });
+    await page.getByTestId("pending-name-input").fill("regression-dress");
+    await page.getByRole("button", { name: /^Save$/ }).click();
 
     // Fix contract (fails on main before fix):
     // (1) the intercept fires (regression guard: if this stops firing, the
     //     test is silently lying).
     await expect.poll(() => interceptedUrls.length, { timeout: 10_000 }).toBeGreaterThan(0);
 
-    // (2) an error is surfaced in the UI.
+    // (2) an error is surfaced in the UI after the modal advances past
+    //     the failed file.
     await expect(page.locator("body")).toContainText(/upload failed/i, { timeout: 10_000 });
 
-    // (2) reload to pass any client-side state and confirm no orphan was written.
+    // (3) reload to pass any client-side state and confirm no orphan was written.
     await page.unrouteAll();
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
     const countAfter = await readDressCount(page);
     expect(countAfter).toBe(countBefore);
   });
