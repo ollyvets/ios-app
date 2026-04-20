@@ -43,6 +43,10 @@ npm run build       # Production build (static export to out/)
 npm run lint        # ESLint
 npm run test        # Vitest unit tests
 npm run test:e2e    # Playwright E2E (requires `npx supabase start` first)
+# Local single-spec run (matches CI — needs build because next dev can't serve dynamic routes under output: "export"):
+#   CI=1 NEXT_PUBLIC_SUPABASE_URL=<staging> NEXT_PUBLIC_SUPABASE_ANON_KEY=<staging> \
+#     STAGING_TEST_USER_EMAIL=staging@bridal.test STAGING_TEST_USER_PASSWORD=<from .env.staging.local> \
+#     npx playwright test <spec-name>.spec.ts --reporter=list
 npm run format      # Prettier write
 make ship           # Run /ship flow (reviewers + PR + deploy)
 ```
