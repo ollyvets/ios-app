@@ -150,6 +150,7 @@ export default function CatalogPage() {
     const nextIndex = pendingIndex + 1;
     if (failed) {
       setUploadError(`Upload failed for "${file.name}". The rest continued.`);
+      toast.error(`Upload failed: ${file.name}`);
     }
 
     if (nextIndex >= pendingFiles.length) {

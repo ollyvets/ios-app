@@ -317,6 +317,7 @@ export default function BrideDetails() {
       toast.success("Photo added");
     } catch {
       setUploadError("Upload failed. Please try again.");
+      toast.error("Photo upload failed");
     } finally {
       setUploading(false);
     }

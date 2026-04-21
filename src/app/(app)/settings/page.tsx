@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
 import { StickyAddCTA } from "@/components/sticky-add-cta";
+import { toast } from "sonner";
 import { Pencil, Camera, Sparkles, ArrowRight, Heart, PartyPopper } from "lucide-react";
 
 const NAME_MIN = 1;
@@ -235,6 +236,7 @@ export default function ProfilePage() {
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
         setUploadError(`Could not update ${isAvatar ? "avatar" : "cover photo"}: ${detail}`);
+        toast.error(`${isAvatar ? "Avatar" : "Cover"} upload failed`);
       } finally {
         if (isAvatar) setAvatarBusy(false);
         else setCoverBusy(false);
