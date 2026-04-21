@@ -2,8 +2,34 @@
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import type { User, Session } from "@supabase/supabase-js";
+import { toast } from "sonner";
 import { supabase } from "./supabase";
+import { lowCreditStorageKey, shouldWarnLowCredit } from "./low-credit-warning";
 import type { SalonProfile } from "./types/database";
+
+function maybeWarnLowCredit(profile: SalonProfile) {
+  if (typeof window === "undefined") return;
+  const isDemo = !!sessionStorage.getItem("demo_pin");
+  const key = lowCreditStorageKey(profile.id);
+  const raw = localStorage.getItem(key);
+  const parsed = raw !== null ? parseInt(raw, 10) : NaN;
+  const lastWarnedAtLimit = Number.isFinite(parsed) ? parsed : null;
+  if (
+    !shouldWarnLowCredit({
+      used: profile.tryons_used,
+      limit: profile.tryons_limit,
+      isDemo,
+      lastWarnedAtLimit,
+    })
+  ) {
+    return;
+  }
+  const remaining = profile.tryons_limit - profile.tryons_used;
+  toast.warning(`Low credits — ${remaining} of ${profile.tryons_limit} left`, {
+    duration: 6000,
+  });
+  localStorage.setItem(key, String(profile.tryons_limit));
+}
 
 interface AuthState {
   user: User | null;
@@ -34,6 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const fetchProfile = useCallback(async (userId: string) => {
     const { data } = await supabase.from("salon_profiles").select("*").eq("id", userId).single();
     setProfile(data);
+    if (data) maybeWarnLowCredit(data);
   }, []);
 
   const refreshProfile = useCallback(async () => {
