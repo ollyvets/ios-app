@@ -30,11 +30,15 @@ test.describe("Slice 5 — bottom nav", () => {
       await expect(nav.getByText(label)).toBeVisible();
     }
 
-    // Clicking Brides routes to /brides. Generous timeout because CI's
-    // static-export + npx serve path sometimes takes >5s to chunk-load the
-    // target route on a cold click.
-    await nav.getByText("Brides").click();
-    await expect(page).toHaveURL(/\/brides\/?$/, { timeout: 15_000 });
+    // Clicking Brides routes to /brides. The nav uses `router.push` (no
+    // anchor tag fallback — see src/components/bottom-nav.tsx), so we have
+    // to race the click against the soft navigation. Set up the URL listener
+    // BEFORE triggering the click with Promise.all, otherwise CI's
+    // static-export + npx serve path occasionally loses the transition.
+    const brides = nav.getByText("Brides");
+    await brides.scrollIntoViewIfNeeded();
+    await Promise.all([page.waitForURL(/\/brides\/?$/, { timeout: 15_000 }), brides.click()]);
+    await expect(page).toHaveURL(/\/brides\/?$/);
   });
 
   test("home no longer shows the Try-On card", async ({ page }) => {
