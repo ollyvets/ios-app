@@ -77,7 +77,7 @@ export default function AdminHomePage() {
         {salons && salons.length > 0 && (
           <div data-testid="admin-salon-list" className="flex flex-col gap-2">
             {salons.map((s) => (
-              <SalonRowCard key={s.id} salon={s} />
+              <SalonRowCard key={s.id} salon={s} onClick={() => router.push(`/admin/${s.id}/`)} />
             ))}
           </div>
         )}
@@ -86,14 +86,16 @@ export default function AdminHomePage() {
   );
 }
 
-function SalonRowCard({ salon }: { salon: SalonRow }) {
+function SalonRowCard({ salon, onClick }: { salon: SalonRow; onClick: () => void }) {
   const remaining = salon.tryons_limit - salon.tryons_used;
   const pct = salon.tryons_limit > 0 ? (salon.tryons_used / salon.tryons_limit) * 100 : 0;
   const low = remaining <= Math.max(5, salon.tryons_limit * 0.1);
   return (
-    <div
+    <button
+      type="button"
+      onClick={onClick}
       data-testid={`admin-salon-${salon.id}`}
-      className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4"
+      className="w-full text-left bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4 cursor-pointer border-none active:scale-[0.99] transition-transform"
     >
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[15px] font-semibold text-text-primary truncate">
@@ -113,6 +115,6 @@ function SalonRowCard({ salon }: { salon: SalonRow }) {
           style={{ width: `${Math.min(pct, 100)}%` }}
         />
       </div>
-    </div>
+    </button>
   );
 }

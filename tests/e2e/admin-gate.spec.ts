@@ -78,4 +78,33 @@ test.describe("Admin route — happy path", () => {
     await page.goto("/admin/new/");
     await expect(page.getByTestId("admin-new-email")).toBeVisible({ timeout: 10_000 });
   });
+
+  test("admin can open a salon detail page from the list and top it up by +50", async ({
+    page,
+  }) => {
+    await login(page, adminEmail!, adminPassword!);
+    await page.goto("/admin/");
+    await expect(page.getByTestId("admin-salon-list")).toBeVisible({ timeout: 10_000 });
+
+    // Click the first salon row. The container also has a data-testid that
+    // starts with "admin-salon-" (admin-salon-list), so we must constrain
+    // to the button elements — otherwise .first() hits the list div, which
+    // has no click handler and silently does nothing.
+    const firstCard = page.locator("button[data-testid^='admin-salon-']").first();
+    await Promise.all([page.waitForURL(/\/admin\/[0-9a-f-]+\/?$/), firstCard.click()]);
+
+    const credits = page.getByTestId("admin-salon-credits");
+    await expect(credits).toBeVisible({ timeout: 10_000 });
+
+    // Snapshot the "used / limit used · N left" line, press +50, expect change.
+    const before = (await credits.textContent()) ?? "";
+    const beforeLimit = Number(before.match(/\/\s*(\d+)\s*used/)?.[1] ?? NaN);
+
+    await page.getByTestId("admin-topup-button").click();
+    await expect(credits).not.toHaveText(before, { timeout: 10_000 });
+
+    const after = (await credits.textContent()) ?? "";
+    const afterLimit = Number(after.match(/\/\s*(\d+)\s*used/)?.[1] ?? NaN);
+    expect(afterLimit - beforeLimit).toBe(50);
+  });
 });

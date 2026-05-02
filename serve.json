@@ -3,7 +3,9 @@
     { "source": "/fittings/:id([0-9a-f-]+)", "destination": "/fittings/_/index.html" },
     { "source": "/fittings/:id([0-9a-f-]+)/", "destination": "/fittings/_/index.html" },
     { "source": "/brides/:id([0-9a-f-]+)", "destination": "/brides/_/index.html" },
-    { "source": "/brides/:id([0-9a-f-]+)/", "destination": "/brides/_/index.html" }
+    { "source": "/brides/:id([0-9a-f-]+)/", "destination": "/brides/_/index.html" },
+    { "source": "/admin/:id([0-9a-f-]+)", "destination": "/admin/_/index.html" },
+    { "source": "/admin/:id([0-9a-f-]+)/", "destination": "/admin/_/index.html" }
   ],
   "trailingSlash": true
 }
