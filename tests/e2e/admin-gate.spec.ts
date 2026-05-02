@@ -79,6 +79,23 @@ test.describe("Admin route — happy path", () => {
     await expect(page.getByTestId("admin-new-email")).toBeVisible({ timeout: 10_000 });
   });
 
+  test("admin detail page shows Recent fittings section", async ({ page }) => {
+    await login(page, adminEmail!, adminPassword!);
+    await page.goto("/admin/");
+    await expect(page.getByTestId("admin-salon-list")).toBeVisible({ timeout: 10_000 });
+    const firstCard = page
+      .locator("button[data-testid^='admin-salon-']")
+      .filter({ hasNot: page.locator("text=Suspended") })
+      .first();
+    await Promise.all([page.waitForURL(/\/admin\/[0-9a-f-]+\/?$/), firstCard.click()]);
+
+    // The section is present regardless of whether the salon has fittings —
+    // staging data is noisy, so just assert the heading + container render.
+    const section = page.getByTestId("admin-salon-fittings");
+    await expect(section).toBeVisible({ timeout: 10_000 });
+    await expect(section.getByText(/recent fittings/i)).toBeVisible();
+  });
+
   test("admin can suspend a salon and block its sign-in", async ({ page, browser }) => {
     // Create a throwaway salon via the admin UI, suspend it, confirm login
     // fails, unsuspend, confirm login works. Keeps test state self-contained

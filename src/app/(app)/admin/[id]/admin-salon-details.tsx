@@ -8,10 +8,13 @@ import { useAuth } from "@/lib/auth-context";
 import { TopBar } from "@/components/ui/top-bar";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { formatDressDate } from "@/lib/format";
+import { formatDressDate, formatFittingDate } from "@/lib/format";
+import { fittingStatusBadge } from "@/lib/status-badge";
 import { Plus, Pause, Play } from "lucide-react";
+import type { FittingStatus } from "@/lib/types/database";
 
 const TOPUP_DELTA = 50;
+const FITTINGS_LIMIT = 50;
 
 type SalonDetail = {
   id: string;
@@ -20,6 +23,14 @@ type SalonDetail = {
   tryons_used: number;
   suspended_at: string | null;
   created_at: string;
+};
+
+type FittingRow = {
+  id: string;
+  status: FittingStatus;
+  created_at: string;
+  bride_name: string;
+  image_count: number;
 };
 
 function useSalonId(): string {
@@ -43,6 +54,7 @@ export default function AdminSalonDetails() {
   const [busy, setBusy] = useState(false);
   const [suspendBusy, setSuspendBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [fittings, setFittings] = useState<FittingRow[] | null>(null);
 
   useEffect(() => {
     if (!salonId) return;
@@ -61,6 +73,49 @@ export default function AdminSalonDetails() {
       }
       setSalon(data);
       setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [salonId]);
+
+  // Recent fittings — shape matches /brides/[id] where a similar join is done.
+  // Fetched via one round-trip: the embedded brides + fitting_images(count:*)
+  // syntax lets PostgREST handle the counts server-side.
+  useEffect(() => {
+    if (!salonId) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("fittings")
+        .select("id, status, created_at, brides(name), fitting_images(count)")
+        .eq("salon_id", salonId)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(FITTINGS_LIMIT);
+      if (cancelled) return;
+      if (error || !data) {
+        setFittings([]);
+        return;
+      }
+      type Raw = {
+        id: string;
+        status: FittingStatus;
+        created_at: string;
+        brides: { name: string } | { name: string }[] | null;
+        fitting_images: { count: number }[] | null;
+      };
+      const rows: FittingRow[] = (data as Raw[]).map((r) => {
+        const bride = Array.isArray(r.brides) ? r.brides[0] : r.brides;
+        return {
+          id: r.id,
+          status: r.status,
+          created_at: r.created_at,
+          bride_name: bride?.name ?? "—",
+          image_count: r.fitting_images?.[0]?.count ?? 0,
+        };
+      });
+      setFittings(rows);
     })();
     return () => {
       cancelled = true;
@@ -229,6 +284,8 @@ export default function AdminSalonDetails() {
             You can&apos;t suspend your own salon.
           </p>
         )}
+
+        <FittingsSection fittings={fittings} />
       </div>
 
       <Modal
@@ -252,5 +309,58 @@ export default function AdminSalonDetails() {
         </p>
       </Modal>
     </>
+  );
+}
+
+function FittingsSection({ fittings }: { fittings: FittingRow[] | null }) {
+  return (
+    <section className="mt-8" data-testid="admin-salon-fittings">
+      <h2 className="text-xs font-bold text-text-tertiary uppercase tracking-wide mb-2">
+        Recent fittings
+      </h2>
+      {fittings === null ? (
+        <div className="flex items-center justify-center py-6">
+          <div className="w-5 h-5 border-[2px] border-accent border-r-accent/30 rounded-full animate-spin" />
+        </div>
+      ) : fittings.length === 0 ? (
+        <p className="text-[13px] text-text-secondary">No fittings yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {fittings.map((f) => (
+            <FittingRowItem key={f.id} fitting={f} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const TONE_CLASSES: Record<string, string> = {
+  neutral: "text-text-tertiary bg-border/40",
+  info: "text-accent bg-accent/10",
+  warn: "text-[#a0732a] bg-[#a0732a]/10",
+  error: "text-danger bg-danger/10",
+  success: "text-[#2e7d43] bg-[#2e7d43]/10",
+};
+
+function FittingRowItem({ fitting }: { fitting: FittingRow }) {
+  const badge = fittingStatusBadge(fitting.status);
+  return (
+    <li className="bg-surface rounded-xl shadow-[var(--shadow-card)] p-3 flex items-center gap-3">
+      <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-semibold text-text-primary truncate">
+          {fitting.bride_name}
+        </div>
+        <div className="text-[11px] text-text-secondary mt-0.5">
+          {formatFittingDate(fitting.created_at)} · {fitting.image_count} look
+          {fitting.image_count === 1 ? "" : "s"}
+        </div>
+      </div>
+      <span
+        className={`text-[10px] font-bold uppercase tracking-wide rounded px-1.5 py-0.5 shrink-0 ${TONE_CLASSES[badge.tone]}`}
+      >
+        {badge.label}
+      </span>
+    </li>
   );
 }
