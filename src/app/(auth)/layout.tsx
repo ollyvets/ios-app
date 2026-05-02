@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, isDemo } = useAuth();
+  const { user, loading, signingIn, isDemo } = useAuth();
   const router = useRouter();
 
+  // Suppress the redirect while a signIn() call is still finishing. The
+  // SIGNED_IN event fires mid-flow (before the suspension check + optional
+  // signOut), and redirecting on it would unmount the login page before
+  // signIn can surface an "Account suspended" error.
   useEffect(() => {
-    if (!loading && (user || isDemo)) {
-      router.replace("/home");
-    }
-  }, [user, loading, isDemo, router]);
+    if (loading || signingIn) return;
+    if (user || isDemo) router.replace("/home");
+  }, [user, loading, signingIn, isDemo, router]);
 
   if (loading) {
     return (
@@ -22,7 +25,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     );
   }
 
-  if (user || isDemo) return null;
+  // While signIn is in flight, keep children mounted even if the session
+  // has landed — login page's error state depends on not remounting.
+  if ((user || isDemo) && !signingIn) return null;
 
   return <>{children}</>;
 }

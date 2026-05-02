@@ -9,6 +9,7 @@ export type SalonProfile = {
   tryons_limit: number;
   tryons_used: number;
   onboarded_at: string | null;
+  suspended_at: string | null;
   created_at: string;
 };
 

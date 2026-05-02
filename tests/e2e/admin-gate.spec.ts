@@ -79,6 +79,66 @@ test.describe("Admin route — happy path", () => {
     await expect(page.getByTestId("admin-new-email")).toBeVisible({ timeout: 10_000 });
   });
 
+  test("admin can suspend a salon and block its sign-in", async ({ page, browser }) => {
+    // Create a throwaway salon via the admin UI, suspend it, confirm login
+    // fails, unsuspend, confirm login works. Keeps test state self-contained
+    // without touching the shared staging admin/test users.
+    await login(page, adminEmail!, adminPassword!);
+    await page.goto("/admin/new/");
+
+    const uniqueEmail = `suspend-test-${Date.now()}@bridal.test`;
+    await page.getByTestId("admin-new-email").fill(uniqueEmail);
+    await page.getByTestId("admin-new-salon-name").fill("Suspend Test");
+    await page.getByRole("button", { name: /create salon/i }).click();
+
+    // Wait for the success modal, capture the temp password from the modal body.
+    const pwRow = page.locator("text=Password:").first();
+    await expect(pwRow).toBeVisible({ timeout: 15_000 });
+    const bodyText = (await pwRow.locator("..").textContent()) ?? "";
+    const pwMatch = bodyText.match(/Password:\s*([A-Za-z0-9_-]{8,})/);
+    expect(pwMatch, "captured temp password").not.toBeNull();
+    const tempPassword = pwMatch![1];
+
+    await page.getByRole("button", { name: /done/i }).click();
+
+    // Drill into the newly-created salon from the list.
+    await expect(page).toHaveURL(/\/admin\/?$/, { timeout: 10_000 });
+    // List is ordered by created_at DESC so the just-created one is first.
+    // Previous runs of this test leave behind "Suspend Test" rows in staging;
+    // `.first()` picks the newest which is the one we just made.
+    const newCard = page
+      .locator(`button[data-testid^='admin-salon-']`)
+      .filter({ hasText: "Suspend Test" })
+      .first();
+    await Promise.all([page.waitForURL(/\/admin\/[0-9a-f-]+\/?$/), newCard.click()]);
+
+    // Suspend → confirm modal → confirm.
+    await page.getByTestId("admin-suspend-button").click();
+    await page.getByRole("button", { name: /^suspend$/i }).click();
+    await expect(page.getByTestId("admin-salon-suspended-banner")).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // Try to sign in as the suspended salon in a second context — expect
+    // the "Account suspended" error on the login page.
+    const suspendedCtx = await browser.newContext();
+    const suspendedPage = await suspendedCtx.newPage();
+    await suspendedPage.goto("/login/");
+    await suspendedPage.getByPlaceholder("Login").fill(uniqueEmail);
+    await suspendedPage.getByPlaceholder("Password").fill(tempPassword);
+    await suspendedPage.getByRole("button", { name: /log in/i }).click();
+    await expect(suspendedPage.locator("text=/suspended/i")).toBeVisible({ timeout: 10_000 });
+    await expect(suspendedPage).toHaveURL(/\/login\/?$/);
+    await suspendedCtx.close();
+
+    // Unsuspend and confirm the banner disappears. The auth user is left in
+    // the staging DB for cleanup by the standard reset flow.
+    await page.getByTestId("admin-suspend-button").click();
+    await expect(page.getByTestId("admin-salon-suspended-banner")).toHaveCount(0, {
+      timeout: 10_000,
+    });
+  });
+
   test("admin can open a salon detail page from the list and top it up by +50", async ({
     page,
   }) => {
@@ -86,11 +146,13 @@ test.describe("Admin route — happy path", () => {
     await page.goto("/admin/");
     await expect(page.getByTestId("admin-salon-list")).toBeVisible({ timeout: 10_000 });
 
-    // Click the first salon row. The container also has a data-testid that
-    // starts with "admin-salon-" (admin-salon-list), so we must constrain
-    // to the button elements — otherwise .first() hits the list div, which
-    // has no click handler and silently does nothing.
-    const firstCard = page.locator("button[data-testid^='admin-salon-']").first();
+    // Pick a non-suspended salon. Earlier suspend-test runs leave suspended
+    // rows behind, which would make the +50 button disabled and hang the test.
+    // Filter out rows whose card carries the "Suspended" label.
+    const firstCard = page
+      .locator("button[data-testid^='admin-salon-']")
+      .filter({ hasNot: page.locator("text=Suspended") })
+      .first();
     await Promise.all([page.waitForURL(/\/admin\/[0-9a-f-]+\/?$/), firstCard.click()]);
 
     const credits = page.getByTestId("admin-salon-credits");

@@ -36,6 +36,12 @@ interface AuthState {
   session: Session | null;
   profile: SalonProfile | null;
   loading: boolean;
+  // True from the moment signInWithPassword is called until the final
+  // signIn decision is made (suspension check, sign-out, etc.). AuthLayout
+  // uses this to suppress its default user-is-set → /home redirect, so
+  // an intermediate SIGNED_IN event doesn't unmount the login page
+  // before signIn can surface a "suspended" error.
+  signingIn: boolean;
   isDemo: boolean;
   // null = admin check not yet resolved. Consumers that gate on admin
   // access (the /admin layout) must wait for a non-null value before
@@ -62,6 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isDemo, setIsDemo] = useState(false);
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [demoPin, setDemoPin] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
   const fetchProfile = useCallback(async (userId: string) => {
     const { data } = await supabase.from("salon_profiles").select("*").eq("id", userId).single();
@@ -126,22 +133,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [fetchProfile, fetchIsAdmin]);
 
   const signIn = async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error || !data.user) {
-      // Default onboarded=true so an auth failure never accidentally strands
-      // the user on /settings — the login page only honors onboarded when
-      // error is null anyway.
-      return { error: error?.message ?? "Sign-in failed", onboarded: true };
+    setSigningIn(true);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error || !data.user) {
+        // Default onboarded=true so an auth failure never accidentally strands
+        // the user on /settings — the login page only honors onboarded when
+        // error is null anyway.
+        return { error: error?.message ?? "Sign-in failed", onboarded: true };
+      }
+      // Fetch onboarded_at + suspended_at inline so the caller can route
+      // deterministically. Suspended salons are signed out immediately so the
+      // session never lands in local storage — their next attempt also bounces.
+      const { data: prof } = await supabase
+        .from("salon_profiles")
+        .select("onboarded_at, suspended_at")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      if (prof?.suspended_at) {
+        await supabase.auth.signOut();
+        return {
+          error: "Account suspended. Please contact support.",
+          onboarded: true,
+        };
+      }
+      return { error: null, onboarded: !!prof?.onboarded_at };
+    } finally {
+      setSigningIn(false);
     }
-    // Fetch onboarded_at inline so the caller can route deterministically.
-    // The AuthProvider's onAuthStateChange listener will re-fetch and set
-    // the full profile into React state moments later.
-    const { data: prof } = await supabase
-      .from("salon_profiles")
-      .select("onboarded_at")
-      .eq("id", data.user.id)
-      .maybeSingle();
-    return { error: null, onboarded: !!prof?.onboarded_at };
   };
 
   const signOut = async () => {
@@ -187,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         session,
         profile,
         loading,
+        signingIn,
         isDemo,
         isAdmin,
         demoPin,

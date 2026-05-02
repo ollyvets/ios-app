@@ -21,7 +21,10 @@ export default function LoginPage() {
 
     const { error: err, onboarded } = await signIn(email, password);
     if (err) {
-      setError("Incorrect login or password.");
+      // Genericize auth-level failures (wrong password, bad email) so we
+      // don't tell an attacker which part was wrong. Surface admin-set
+      // statuses (suspended) verbatim so real users know who to contact.
+      setError(/suspended/i.test(err) ? err : "Incorrect login or password.");
       setLoading(false);
     } else {
       // First-time users land on Profile for a brief welcome + salon setup;

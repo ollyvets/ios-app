@@ -89,12 +89,19 @@ export const handler = async (req: Request): Promise<Response> => {
 
       const { data: profile, error: profileError } = await serviceClient
         .from("salon_profiles")
-        .select("tryons_limit, tryons_used")
+        .select("tryons_limit, tryons_used, suspended_at")
         .eq("id", salon_id)
         .single();
 
       if (profileError || !profile) {
         return json({ error: "Salon profile not found" }, 200, origin);
+      }
+
+      // Defense-in-depth: client-side signIn already blocks suspended salons,
+      // but a stolen JWT in the ~1h between suspend and expiry would still
+      // reach here. Refuse explicitly.
+      if (profile.suspended_at) {
+        return json({ error: "Account suspended" }, 200, origin);
       }
 
       const remaining = profile.tryons_limit - profile.tryons_used;

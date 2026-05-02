@@ -12,6 +12,7 @@ type SalonRow = {
   salon_name: string;
   tryons_limit: number;
   tryons_used: number;
+  suspended_at: string | null;
   created_at: string;
 };
 
@@ -25,7 +26,7 @@ export default function AdminHomePage() {
     (async () => {
       const { data, error } = await supabase
         .from("salon_profiles")
-        .select("id, salon_name, tryons_limit, tryons_used, created_at")
+        .select("id, salon_name, tryons_limit, tryons_used, suspended_at, created_at")
         .order("created_at", { ascending: false });
       if (cancelled) return;
       if (error) {
@@ -90,16 +91,22 @@ function SalonRowCard({ salon, onClick }: { salon: SalonRow; onClick: () => void
   const remaining = salon.tryons_limit - salon.tryons_used;
   const pct = salon.tryons_limit > 0 ? (salon.tryons_used / salon.tryons_limit) * 100 : 0;
   const low = remaining <= Math.max(5, salon.tryons_limit * 0.1);
+  const suspended = !!salon.suspended_at;
   return (
     <button
       type="button"
       onClick={onClick}
       data-testid={`admin-salon-${salon.id}`}
-      className="w-full text-left bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4 cursor-pointer border-none active:scale-[0.99] transition-transform"
+      className={`w-full text-left bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-4 cursor-pointer border-none active:scale-[0.99] transition-transform ${suspended ? "opacity-60" : ""}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[15px] font-semibold text-text-primary truncate">
+        <span className="text-[15px] font-semibold text-text-primary truncate flex items-center gap-2">
           {salon.salon_name}
+          {suspended && (
+            <span className="text-[10px] font-bold uppercase tracking-wide text-danger bg-danger/10 rounded px-1.5 py-0.5">
+              Suspended
+            </span>
+          )}
         </span>
         <span className="text-[11px] text-text-tertiary shrink-0">
           {formatDressDate(salon.created_at)}
