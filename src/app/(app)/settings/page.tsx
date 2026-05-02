@@ -26,7 +26,7 @@ function initials(name: string): string {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, profile, isDemo, signOut, refreshProfile } = useAuth();
+  const { user, profile, isDemo, isAdmin, signOut, refreshProfile } = useAuth();
 
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -531,6 +531,19 @@ export default function ProfilePage() {
           <p className="text-xs font-bold text-text-tertiary uppercase tracking-wide mb-1.5 mt-5">
             Account
           </p>
+          {isAdmin && (
+            <div className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] overflow-hidden mb-3">
+              <button
+                onClick={() => router.push("/admin/")}
+                data-testid="settings-admin-link"
+                className="w-full flex items-center px-4 py-3.5 cursor-pointer bg-transparent border-none"
+              >
+                <span className="flex-1 text-[15px] text-text-primary text-left">Admin panel</span>
+                <span className="text-base text-text-tertiary">›</span>
+              </button>
+            </div>
+          )}
+
           <div className="bg-surface rounded-[var(--radius-card)] shadow-[var(--shadow-card)] overflow-hidden mb-1">
             <button
               onClick={() => setLogoutModal(true)}

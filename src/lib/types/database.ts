@@ -71,6 +71,11 @@ export type DemoPin = {
   created_at: string;
 };
 
+export type Admin = {
+  user_id: string;
+  created_at: string;
+};
+
 // Supabase Database type for typed client
 // Must use `type` (not `interface`) — interfaces lack implicit index signatures
 // which breaks supabase-js GenericSchema constraint in strict mode
@@ -166,6 +171,12 @@ export type Database = {
           expires_at: string;
         };
         Update: { credits_used?: number };
+        Relationships: [];
+      };
+      admins: {
+        Row: Admin;
+        Insert: { user_id: string };
+        Update: Record<string, never>;
         Relationships: [];
       };
     };

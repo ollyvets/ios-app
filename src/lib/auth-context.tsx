@@ -37,6 +37,11 @@ interface AuthState {
   profile: SalonProfile | null;
   loading: boolean;
   isDemo: boolean;
+  // null = admin check not yet resolved. Consumers that gate on admin
+  // access (the /admin layout) must wait for a non-null value before
+  // deciding — otherwise the default false value races the async lookup
+  // and bounces real admins to /home.
+  isAdmin: boolean | null;
   demoPin: string | null;
   signIn: (
     email: string,
@@ -55,12 +60,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<SalonProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [demoPin, setDemoPin] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async (userId: string) => {
     const { data } = await supabase.from("salon_profiles").select("*").eq("id", userId).single();
     setProfile(data);
     if (data) maybeWarnLowCredit(data);
+  }, []);
+
+  // Admin membership lives in a separate `admins` table. The self-select RLS
+  // policy returns 1 row for admins and 0 for everyone else, so row presence
+  // is the signal.
+  const fetchIsAdmin = useCallback(async (userId: string) => {
+    const { data } = await supabase
+      .from("admins")
+      .select("user_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    setIsAdmin(!!data);
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -84,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(s?.user ?? null);
       if (s?.user) {
         fetchProfile(s.user.id);
+        fetchIsAdmin(s.user.id);
       }
       setLoading(false);
     });
@@ -95,13 +114,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(s?.user ?? null);
       if (s?.user) {
         fetchProfile(s.user.id);
+        fetchIsAdmin(s.user.id);
       } else {
         setProfile(null);
+        // Signed-out state is "known non-admin", not "unknown".
+        setIsAdmin(false);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [fetchProfile]);
+  }, [fetchProfile, fetchIsAdmin]);
 
   const signIn = async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -128,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     sessionStorage.removeItem("demo_pin");
     await supabase.auth.signOut();
     setProfile(null);
+    setIsAdmin(false);
   };
 
   const enterDemo = async (pin: string) => {
@@ -165,6 +188,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         profile,
         loading,
         isDemo,
+        isAdmin,
         demoPin,
         signIn,
         signOut,
