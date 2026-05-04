@@ -56,6 +56,16 @@ export default function AdminHomePage() {
         }
       />
       <div className="flex-1 overflow-y-auto scrollbar-hide p-4 pb-4">
+        <button
+          type="button"
+          onClick={() => router.push("/admin/tryon-test/")}
+          data-testid="admin-tryon-test-link"
+          className="w-full mb-3 inline-flex items-center justify-between gap-2 h-10 px-3 rounded-[var(--radius-btn)] border border-border bg-surface text-[13px] font-medium text-text-primary cursor-pointer"
+        >
+          <span>Tryon test (gpt-image-2)</span>
+          <span className="text-text-tertiary">Internal</span>
+        </button>
+
         {error && (
           <div
             role="alert"

@@ -9,6 +9,12 @@ const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SIGNED_URL_EXPIRY = 600; // 10 min
 const FASHN_BATCH_SIZE = 5; // parallel FASHN /run calls per batch
 
+// Provider switch. Default is "fashn" so existing prod flow is unaffected
+// until staging soak finishes. Set to "openai" via Supabase secrets to
+// route fittings through gpt-image-2.
+const TRYON_PROVIDER = (Deno.env.get("TRYON_PROVIDER") || "fashn").toLowerCase();
+const TRYON_WORKER_SECRET = Deno.env.get("TRYON_WORKER_SECRET") ?? "";
+
 interface RequestBody {
   salon_id: string | null;
   bride_id: string;
@@ -218,37 +224,75 @@ export const handler = async (req: Request): Promise<Response> => {
       return json({ fitting_id: fittingId }, 200, origin);
     }
 
-    // 9. Submit FASHN jobs server-side in parallel batches. Per-image failure
-    // flips that row to `failed` but does not fail the whole fitting. Finalization
-    // (status transitions, credit refunds for failed rows) happens in poll-tryon,
-    // which fitting-details polls on mount and the reconcile cron invokes.
-    for (let i = 0; i < submittable.length; i += FASHN_BATCH_SIZE) {
-      const batch = submittable.slice(i, i + FASHN_BATCH_SIZE);
+    // 9. Submit jobs to the configured try-on provider.
+    if (TRYON_PROVIDER === "openai") {
+      // Fan out to tryon-openai-worker per image. Each worker holds its own
+      // 150s budget for one ~30–60s gpt-image-2 call. The reconcile cron is
+      // still the safety net for crashed/hung workers (10-min timeout).
+      // poll-tryon already filters on fashn_job_id IS NOT NULL, so it leaves
+      // OpenAI rows alone — the worker is the only writer for those.
       await Promise.all(
-        batch.map(async ({ fittingImageId, garmentUrl }) => {
+        submittable.map(async ({ fittingImageId }) => {
           try {
-            const { id: fashnJobId } = await fashnRun({
-              garmentUrl,
-              brideUrl: bridePhotoUrl,
-              apiKey: FASHN_API_KEY,
+            // Fire-and-forget invoke. We don't await the worker's full body
+            // because that's the whole point of fanning out — the request
+            // returns instantly while the worker churns.
+            await fetch(`${SUPABASE_URL}/functions/v1/tryon-openai-worker`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-worker-secret": TRYON_WORKER_SECRET,
+                Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              },
+              body: JSON.stringify({ fitting_image_id: fittingImageId }),
             });
-            await serviceClient
-              .from("fitting_images")
-              .update({ fashn_job_id: fashnJobId })
-              .eq("id", fittingImageId);
           } catch (err) {
             const errorMsg = err instanceof Error ? err.message : String(err);
             await serviceClient
               .from("fitting_images")
               .update({
                 status: "failed",
-                error_message: errorMsg,
+                error_message: `worker dispatch failed: ${errorMsg}`,
                 completed_at: new Date().toISOString(),
               })
               .eq("id", fittingImageId);
           }
         })
       );
+    } else {
+      // Submit FASHN jobs server-side in parallel batches. Per-image failure
+      // flips that row to `failed` but does not fail the whole fitting.
+      // Finalization (status transitions, credit refunds for failed rows)
+      // happens in poll-tryon, which fitting-details polls on mount and the
+      // reconcile cron invokes.
+      for (let i = 0; i < submittable.length; i += FASHN_BATCH_SIZE) {
+        const batch = submittable.slice(i, i + FASHN_BATCH_SIZE);
+        await Promise.all(
+          batch.map(async ({ fittingImageId, garmentUrl }) => {
+            try {
+              const { id: fashnJobId } = await fashnRun({
+                garmentUrl,
+                brideUrl: bridePhotoUrl,
+                apiKey: FASHN_API_KEY,
+              });
+              await serviceClient
+                .from("fitting_images")
+                .update({ fashn_job_id: fashnJobId })
+                .eq("id", fittingImageId);
+            } catch (err) {
+              const errorMsg = err instanceof Error ? err.message : String(err);
+              await serviceClient
+                .from("fitting_images")
+                .update({
+                  status: "failed",
+                  error_message: errorMsg,
+                  completed_at: new Date().toISOString(),
+                })
+                .eq("id", fittingImageId);
+            }
+          })
+        );
+      }
     }
 
     return json({ fitting_id: fittingId }, 200, origin);
