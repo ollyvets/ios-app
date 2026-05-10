@@ -22,6 +22,9 @@ import { createServiceClient } from "../_shared/supabase-client.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
 const RECONCILE_CRON_SECRET = Deno.env.get("RECONCILE_CRON_SECRET") || "";
+// Forwarded as x-internal-secret to poll-tryon — this fn is the only
+// service-side caller of poll-tryon; browsers go through the user-JWT path.
+const POLL_TRYON_SECRET = Deno.env.get("POLL_TRYON_SECRET") ?? "";
 
 const FITTING_TIMEOUT_MINUTES = 10;
 const POLL_INVOKE_CONCURRENCY = 5;
@@ -81,6 +84,7 @@ export const handler = async (req: Request): Promise<Response> => {
           const demoPin = await resolveDemoPinCode(serviceClient, row.salon_id);
           await serviceClient.functions.invoke("poll-tryon", {
             body: { fitting_id: row.id, salon_id: row.salon_id, demo_pin: demoPin },
+            headers: { "x-internal-secret": POLL_TRYON_SECRET },
           });
           polledCount++;
         })

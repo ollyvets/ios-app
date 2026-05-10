@@ -162,6 +162,5 @@ Most common causes:
 
 ## Known issues
 
-- `poll-tryon` Edge Function exists but is unused — full pipeline runs in `process-image`. Tracked for cleanup.
 - Visual regression baselines are generated on the developer's machine (macOS chromium); CI may produce slightly different pixels on Linux. If this becomes a problem, move baseline generation into CI itself (Week 3 if needed).
 - `FASHN_MOCK=1` in staging means preview URLs show synthetic images, not real FASHN results — this is intentional so we don't burn real credits on test flows.

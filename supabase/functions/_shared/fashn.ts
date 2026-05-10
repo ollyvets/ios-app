@@ -105,8 +105,8 @@ export async function fashnStatus(
 
 // Composite a dress thumbnail into the lower-right corner of the bride photo
 // and return a data: URI. Used only in FASHN_MOCK mode so downstream callers
-// (poll-tryon / process-image) can fetch + upload the bytes through the same
-// path they use for real FASHN output URLs.
+// (poll-tryon) can fetch + upload the bytes through the same path they use
+// for real FASHN output URLs.
 async function fashnMockComposite(brideUrl: string, dressUrl: string): Promise<string> {
   // Lazy-load imagescript — only paid when the mock branch actually runs.
   const { Image } = await import("https://deno.land/x/imagescript@1.2.17/mod.ts");

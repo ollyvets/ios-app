@@ -1,10 +1,12 @@
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
 import { fashnStatus } from "../_shared/fashn.ts";
-import { createServiceClient } from "../_shared/supabase-client.ts";
+import { createServiceClient, createUserClient } from "../_shared/supabase-client.ts";
 
 const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
+const POLL_TRYON_SECRET = Deno.env.get("POLL_TRYON_SECRET") ?? "";
 const SIGNED_URL_EXPIRY = 600;
 
 interface RequestBody {
@@ -26,6 +28,44 @@ export const handler = async (req: Request): Promise<Response> => {
 
     if (!fitting_id || !salon_id) {
       return json({ error: "Missing required fields" }, 200, origin);
+    }
+
+    // Auth gate. Two legitimate callers:
+    //   1. cron-reconcile-fittings (service-side) — sends x-internal-secret.
+    //   2. Browser polling on /fittings/[id]/ — sends user JWT; we verify
+    //      auth.getUser().id === salon_id below.
+    // The function writes credit refunds keyed on salon_id (from body), so an
+    // unauth'd caller could otherwise spoof their own salon_id and steal
+    // credits from any salon with failed images. Same anti-pattern as the
+    // deleted submit-tryon / process-image; gating it here.
+    //
+    // Demo flow note: demo browser polling will fail the user-JWT check today
+    // because validate-demo-pin keys brides on auth_user_id while
+    // generate-fitting keys fittings on demo_pins.id (the audit's CRITICAL #2,
+    // fixed by Slice 2). No bridge logic added here on purpose — Slice 2
+    // unifies the identity model on auth_user_id, after which user.id ===
+    // salon_id holds for demo too. Demo Generate is broken end-to-end today
+    // so no demo fittings can exist that would hit this gate.
+    const internalSecret = req.headers.get("x-internal-secret") ?? "";
+    const isInternal = !!POLL_TRYON_SECRET && internalSecret === POLL_TRYON_SECRET;
+
+    if (!isInternal) {
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader?.startsWith("Bearer ")) {
+        return json({ error: "Missing authorization" }, 200, origin);
+      }
+      const jwt = authHeader.slice(7);
+      const userClient = createUserClient(SUPABASE_URL, SUPABASE_ANON_KEY, jwt);
+      const {
+        data: { user },
+        error: userError,
+      } = await userClient.auth.getUser();
+      if (userError || !user) {
+        return json({ error: "Invalid session" }, 200, origin);
+      }
+      if (user.id !== salon_id) {
+        return json({ error: "Unauthorized salon" }, 200, origin);
+      }
     }
 
     const serviceClient = createServiceClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
