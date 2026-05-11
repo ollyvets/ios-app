@@ -7,6 +7,9 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 Deno.env.set("SUPABASE_URL", "https://test.supabase.co");
 Deno.env.set("SUPABASE_ANON_KEY", "test-anon-key");
 Deno.env.set("SERVICE_ROLE_KEY", "test-service-role-key");
+// TRYON_PROVIDER is now required at module init (Slice 3). Set before
+// import so the envelope tests can load the handler.
+Deno.env.set("TRYON_PROVIDER", "openai");
 
 const { handler } = await import("./index.ts");
 

@@ -9,10 +9,19 @@ const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY")!;
 const SIGNED_URL_EXPIRY = 600; // 10 min
 const FASHN_BATCH_SIZE = 5; // parallel FASHN /run calls per batch
 
-// Provider switch. Default is "fashn" so existing prod flow is unaffected
-// until staging soak finishes. Set to "openai" via Supabase secrets to
-// route fittings through gpt-image-2.
-const TRYON_PROVIDER = (Deno.env.get("TRYON_PROVIDER") || "fashn").toLowerCase();
+// Provider switch — required, no default. A missing or typo'd env var
+// throws at module load so the deploy fails loudly instead of silently
+// routing traffic to a deprecated provider. To roll back from OpenAI to
+// FASHN, explicitly set TRYON_PROVIDER=fashn on the project before
+// redeploying — the FASHN code path stays maintained until the deprecation
+// slice deletes it.
+const TRYON_PROVIDER_RAW = Deno.env.get("TRYON_PROVIDER")?.toLowerCase();
+if (TRYON_PROVIDER_RAW !== "openai" && TRYON_PROVIDER_RAW !== "fashn") {
+  throw new Error(
+    `TRYON_PROVIDER must be 'openai' or 'fashn' (got: ${TRYON_PROVIDER_RAW ?? "(unset)"})`
+  );
+}
+const TRYON_PROVIDER: "openai" | "fashn" = TRYON_PROVIDER_RAW;
 const TRYON_WORKER_SECRET = Deno.env.get("TRYON_WORKER_SECRET") ?? "";
 
 interface RequestBody {
