@@ -7,6 +7,12 @@
 // brides, bride_photos, fittings, fitting_images, credit_transactions,
 // storage objects under {salon_id}/**) is hard-deleted.
 //
+// Also resets demo PINs so the demo E2E spec doesn't exhaust the 10-credit
+// allowance over CI runs: for each demo_pins row with auth_user_id set, we
+// wipe that synthetic user's data (same tables as the email user) and zero
+// out demo_pins.credits_used. The synthetic user itself is preserved so
+// validate-demo-pin's lazy-create stays a no-op.
+//
 // Safety:
 // - Refuses to run if SUPABASE_URL matches a known prod project ref.
 // - Defaults to dry-run; pass `--yes` to actually delete.
@@ -79,7 +85,8 @@ if (!user) {
 const salonId = user.id;
 console.log(`[reset] salon_id: ${salonId}`);
 
-// 2. Count + delete child-table rows. Order matters:
+// Wipe a single salon's child rows + storage objects. Same logic for the
+// email user and demo synthetic users.
 //   - dresses first — its deletion cascades to fitting_images.dress_id.
 //   - fittings next — brides can't be deleted before fittings because
 //     fittings.bride_id uses ON DELETE RESTRICT (migration 005). Deleting
@@ -87,44 +94,51 @@ console.log(`[reset] salon_id: ${salonId}`);
 //   - brides next — cascades to bride_photos.
 //   - credit_transactions last — fitting_id set-null when fittings went,
 //     but salon_id rows survive; wipe here.
-const tables = ["dresses", "fittings", "brides", "credit_transactions"];
-const counts = {};
-
-for (const table of tables) {
-  const { count, error } = await admin
-    .from(table)
-    .select("*", { count: "exact", head: true })
-    .eq("salon_id", salonId);
-  if (error) {
-    console.error(`[reset] count ${table} failed:`, error.message);
-    process.exit(5);
-  }
-  counts[table] = count ?? 0;
-  console.log(`[reset]   ${table.padEnd(20)} ${counts[table]} row(s)`);
-}
-
-if (apply) {
+async function wipeSalon(id, label) {
+  const tables = ["dresses", "fittings", "brides", "credit_transactions"];
+  const counts = {};
   for (const table of tables) {
-    if (counts[table] === 0) continue;
-    const { error } = await admin.from(table).delete().eq("salon_id", salonId);
+    const { count, error } = await admin
+      .from(table)
+      .select("*", { count: "exact", head: true })
+      .eq("salon_id", id);
     if (error) {
-      console.error(`[reset] delete from ${table} failed:`, error.message);
-      process.exit(6);
+      console.error(`[reset] count ${table} (${label}) failed:`, error.message);
+      process.exit(5);
+    }
+    counts[table] = count ?? 0;
+    console.log(`[reset]   ${label}/${table.padEnd(20)} ${counts[table]} row(s)`);
+  }
+  if (apply) {
+    for (const table of tables) {
+      if (counts[table] === 0) continue;
+      const { error } = await admin.from(table).delete().eq("salon_id", id);
+      if (error) {
+        console.error(`[reset] delete from ${table} (${label}) failed:`, error.message);
+        process.exit(6);
+      }
     }
   }
 
-  // Reset usage counter so the smoke-test sees a fresh credit balance. Also
-  // re-stamp onboarded_at so the default staging state routes to /home on
-  // login — `first-login.spec.ts` flips it to NULL inside its own test.
-  const { error: profileErr } = await admin
-    .from("salon_profiles")
-    .update({ tryons_used: 0, onboarded_at: new Date().toISOString() })
-    .eq("id", salonId);
-  if (profileErr) console.warn("[reset] salon_profiles reset:", profileErr.message);
-  else console.log("[reset] salon_profiles.tryons_used = 0, onboarded_at = now()");
+  // Storage: list recursively + remove under {salon_id}/.
+  const buckets = ["dresses", "bride-photos", "fitting-results"];
+  for (const bucket of buckets) {
+    const paths = await listAll(bucket, id);
+    console.log(`[reset]   ${label}/${bucket.padEnd(20)} ${paths.length} file(s)`);
+    if (apply && paths.length > 0) {
+      const CHUNK = 100;
+      for (let i = 0; i < paths.length; i += CHUNK) {
+        const slice = paths.slice(i, i + CHUNK);
+        const { error } = await admin.storage.from(bucket).remove(slice);
+        if (error) {
+          console.error(`[reset] remove from ${bucket} (${label}) failed:`, error.message);
+          process.exit(7);
+        }
+      }
+    }
+  }
 }
 
-// 3. Storage: list recursively + remove.
 async function listAll(bucket, prefix) {
   const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 1000 });
   if (error || !data) return [];
@@ -141,20 +155,49 @@ async function listAll(bucket, prefix) {
   return out;
 }
 
-const buckets = ["dresses", "bride-photos", "fitting-results"];
-for (const bucket of buckets) {
-  const paths = await listAll(bucket, salonId);
-  console.log(`[reset]   ${bucket.padEnd(20)} ${paths.length} file(s)`);
-  if (apply && paths.length > 0) {
-    // Supabase storage.remove accepts up to ~1000 paths per call.
-    const CHUNK = 100;
-    for (let i = 0; i < paths.length; i += CHUNK) {
-      const slice = paths.slice(i, i + CHUNK);
-      const { error } = await admin.storage.from(bucket).remove(slice);
-      if (error) {
-        console.error(`[reset] remove from ${bucket} failed:`, error.message);
-        process.exit(7);
-      }
+await wipeSalon(salonId, "salon");
+
+if (apply) {
+  // Reset usage counter so the smoke-test sees a fresh credit balance. Also
+  // re-stamp onboarded_at so the default staging state routes to /home on
+  // login — `first-login.spec.ts` flips it to NULL inside its own test.
+  const { error: profileErr } = await admin
+    .from("salon_profiles")
+    .update({ tryons_used: 0, onboarded_at: new Date().toISOString() })
+    .eq("id", salonId);
+  if (profileErr) console.warn("[reset] salon_profiles reset:", profileErr.message);
+  else console.log("[reset] salon_profiles.tryons_used = 0, onboarded_at = now()");
+}
+
+// Demo PIN reset. Demo Generate now writes fittings.salon_id = auth_user_id
+// (Slice 2), so each demo synthetic user accumulates the same per-salon
+// state and needs the same wipe. Without this, the demo E2E spec exhausts
+// its 10-credit allowance after ~10 CI runs.
+const { data: demoPins, error: demoErr } = await admin
+  .from("demo_pins")
+  .select("id, pin_code, auth_user_id, credits_used");
+
+if (demoErr) {
+  console.warn("[reset] demo_pins lookup failed:", demoErr.message);
+} else {
+  for (const pin of demoPins ?? []) {
+    if (!pin.auth_user_id) continue;
+    console.log(`[reset] demo PIN ${pin.pin_code} (auth_user_id ${pin.auth_user_id})`);
+    await wipeSalon(pin.auth_user_id, `demo:${pin.pin_code}`);
+    if (apply) {
+      const { error: pinErr } = await admin
+        .from("demo_pins")
+        .update({ credits_used: 0 })
+        .eq("id", pin.id);
+      if (pinErr) console.warn(`[reset] demo_pins ${pin.pin_code} reset:`, pinErr.message);
+      else console.log(`[reset] demo_pins.${pin.pin_code}.credits_used = 0`);
+
+      const { error: synthErr } = await admin
+        .from("salon_profiles")
+        .update({ tryons_used: 0 })
+        .eq("id", pin.auth_user_id);
+      if (synthErr)
+        console.warn(`[reset] synthetic salon_profiles ${pin.pin_code} reset:`, synthErr.message);
     }
   }
 }

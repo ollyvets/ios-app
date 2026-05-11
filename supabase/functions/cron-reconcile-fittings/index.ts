@@ -81,9 +81,11 @@ export const handler = async (req: Request): Promise<Response> => {
       const batch = targets.slice(i, i + POLL_INVOKE_CONCURRENCY);
       await Promise.allSettled(
         batch.map(async (row) => {
-          const demoPin = await resolveDemoPinCode(serviceClient, row.salon_id);
+          // Demo vs real disambiguation moved into poll-tryon (it derives the
+          // demo state from demo_pins.auth_user_id = salon_id). No body
+          // passthrough needed.
           await serviceClient.functions.invoke("poll-tryon", {
-            body: { fitting_id: row.id, salon_id: row.salon_id, demo_pin: demoPin },
+            body: { fitting_id: row.id, salon_id: row.salon_id },
             headers: { "x-internal-secret": POLL_TRYON_SECRET },
           });
           polledCount++;
@@ -97,21 +99,6 @@ export const handler = async (req: Request): Promise<Response> => {
     return json({ error: "Internal server error" }, 200, origin);
   }
 };
-
-// Demo fittings store fittings.salon_id = demo_pins.id. Try that lookup; if
-// it hits, this is a demo fitting and we return the pin_code for poll-tryon's
-// refund path. Otherwise null (real salon).
-async function resolveDemoPinCode(
-  client: ReturnType<typeof createServiceClient>,
-  salonOrPinId: string
-): Promise<string | null> {
-  const { data } = await client
-    .from("demo_pins")
-    .select("pin_code")
-    .eq("id", salonOrPinId)
-    .maybeSingle();
-  return data?.pin_code ?? null;
-}
 
 // Mark a stale fitting as failed + refund any credits for still-pending images.
 // Uses CAS so a late-arriving poll-tryon call can't double-finalize. Returns
@@ -151,11 +138,15 @@ async function timeoutFitting(
       stillPending.map((i) => i.id)
     );
 
-  // Refund credits: same math as poll-tryon's finalize branch.
+  // Refund credits. Demo and real fittings now both store
+  // fittings.salon_id = salon_profiles.id (demo's salon_profiles row is the
+  // synthetic auth user from validate-demo-pin). Disambiguate by looking up
+  // demo_pins by auth_user_id; if found, refund the demo bucket; else
+  // refund the real salon. Same math as poll-tryon's finalize branch.
   const { data: demoRow } = await client
     .from("demo_pins")
     .select("id, credits_used")
-    .eq("id", f.salon_id)
+    .eq("auth_user_id", f.salon_id)
     .maybeSingle();
 
   if (demoRow) {

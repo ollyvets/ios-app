@@ -55,7 +55,7 @@ export const handler = async (req: Request): Promise<Response> => {
     if (demo_pin) {
       const { data: pinRow, error: pinError } = await serviceClient
         .from("demo_pins")
-        .select("id, credits_total, credits_used, expires_at")
+        .select("id, credits_total, credits_used, expires_at, auth_user_id")
         .eq("pin_code", demo_pin)
         .single();
 
@@ -65,12 +65,24 @@ export const handler = async (req: Request): Promise<Response> => {
       if (new Date(pinRow.expires_at) < new Date()) {
         return json({ error: "Demo PIN expired" }, 200, origin);
       }
+      // validate-demo-pin lazy-creates the synthetic auth user on first PIN
+      // validation (Slice 6 of brides). If a PIN row predates that flow or
+      // the lazy-create step failed, we can't proceed — there's no
+      // salon_profiles row to FK against, no bride keyed on this id.
+      if (!pinRow.auth_user_id) {
+        return json({ error: "Demo session not initialized" }, 200, origin);
+      }
       const demoRemaining = pinRow.credits_total - pinRow.credits_used;
       if (demoRemaining < dress_ids.length) {
         return json({ error: "Demo credits exhausted" }, 200, origin);
       }
 
-      salonId = pinRow.id;
+      // Use the synthetic auth user as the canonical demo tenant id. Brides
+      // and dresses are seeded under auth_user_id by validate-demo-pin, and
+      // salon_profiles has a matching row via the 006 trigger — so the
+      // bride lookup, the credit consumption, and the fittings INSERT (FK
+      // → salon_profiles(id)) all work consistently.
+      salonId = pinRow.auth_user_id;
       consumeCredits = async () => {
         await serviceClient
           .from("demo_pins")

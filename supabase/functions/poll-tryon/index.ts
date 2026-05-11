@@ -12,7 +12,13 @@ const SIGNED_URL_EXPIRY = 600;
 interface RequestBody {
   fitting_id: string;
   salon_id: string;
-  demo_pin: string | null;
+  // demo_pin used to be passed by callers so the refund path could look up
+  // demo_pins by pin_code. After Slice 2 (demo identity unification), demo
+  // and real fittings both have fittings.salon_id = salon_profiles.id, and
+  // we derive demo state by looking up demo_pins.auth_user_id = salon_id.
+  // Field tolerated in body for backward-compat with old browser tabs but
+  // unused.
+  demo_pin?: string | null;
 }
 
 export const handler = async (req: Request): Promise<Response> => {
@@ -24,7 +30,7 @@ export const handler = async (req: Request): Promise<Response> => {
 
   try {
     const body: RequestBody = await req.json();
-    const { fitting_id, salon_id, demo_pin } = body;
+    const { fitting_id, salon_id } = body;
 
     if (!fitting_id || !salon_id) {
       return json({ error: "Missing required fields" }, 200, origin);
@@ -39,13 +45,9 @@ export const handler = async (req: Request): Promise<Response> => {
     // credits from any salon with failed images. Same anti-pattern as the
     // deleted submit-tryon / process-image; gating it here.
     //
-    // Demo flow note: demo browser polling will fail the user-JWT check today
-    // because validate-demo-pin keys brides on auth_user_id while
-    // generate-fitting keys fittings on demo_pins.id (the audit's CRITICAL #2,
-    // fixed by Slice 2). No bridge logic added here on purpose — Slice 2
-    // unifies the identity model on auth_user_id, after which user.id ===
-    // salon_id holds for demo too. Demo Generate is broken end-to-end today
-    // so no demo fittings can exist that would hit this gate.
+    // Demo and real both pass the user-JWT check identically: after Slice 2,
+    // fittings.salon_id is always a salon_profiles.id (demo's = the synthetic
+    // auth user), so user.id === salon_id holds for both flows.
     const internalSecret = req.headers.get("x-internal-secret") ?? "";
     const isInternal = !!POLL_TRYON_SECRET && internalSecret === POLL_TRYON_SECRET;
 
@@ -226,19 +228,21 @@ export const handler = async (req: Request): Promise<Response> => {
               .eq("id", fitting_id);
           }
 
-          // Refund credits for failed images
-          if (demo_pin) {
-            const { data: pinRow } = await serviceClient
+          // Refund credits for failed images. Demo and real both store
+          // fittings.salon_id = salon_profiles.id; disambiguate by looking
+          // up demo_pins by auth_user_id. Demo hit → refund demo bucket;
+          // miss → refund real salon.
+          const { data: demoRow } = await serviceClient
+            .from("demo_pins")
+            .select("id, credits_used")
+            .eq("auth_user_id", salon_id)
+            .maybeSingle();
+
+          if (demoRow) {
+            await serviceClient
               .from("demo_pins")
-              .select("credits_used")
-              .eq("pin_code", demo_pin)
-              .single();
-            if (pinRow) {
-              await serviceClient
-                .from("demo_pins")
-                .update({ credits_used: Math.max(0, pinRow.credits_used - counts.failed) })
-                .eq("pin_code", demo_pin);
-            }
+              .update({ credits_used: Math.max(0, demoRow.credits_used - counts.failed) })
+              .eq("id", demoRow.id);
           } else {
             const { data: profile } = await serviceClient
               .from("salon_profiles")

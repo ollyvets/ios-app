@@ -82,12 +82,13 @@ export default function FittingDetails() {
     if (!fitting || fitting.status !== "processing") return;
 
     const interval = setInterval(async () => {
-      // Trigger server-side poll to check FASHN + download results
+      // Trigger server-side poll to check FASHN + download results.
+      // poll-tryon derives demo state from demo_pins.auth_user_id = salon_id;
+      // no demo_pin passthrough needed.
       await supabase.functions.invoke("poll-tryon", {
         body: {
           fitting_id: id,
           salon_id: fitting.salon_id,
-          demo_pin: sessionStorage.getItem("demo_pin"),
         },
       });
       // Re-fetch from DB
