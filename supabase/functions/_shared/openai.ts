@@ -276,10 +276,103 @@ export type EditResult = {
   prompt: string;
 };
 
+// Retry classification for gpt-image-2 edit failures.
+//   moderation_blocked — OpenAI's safety classifier rejected the request. The
+//     classifier is non-deterministic on borderline cases (verified against
+//     prod: same images that passed locally got rejected 7x in prod), so
+//     short-backoff retries clear ~half of these in practice.
+//   rate_limited — 429. Long backoff (this rarely fires for image edits but
+//     worth handling).
+//   upstream_5xx — OpenAI/Cloudflare flapping. The 2026-05-10 16:00–20:00 UTC
+//     cluster produced 14 prod failures that a single retry would have cleared.
+//   non_retryable — auth errors, malformed inputs, etc.
+export type EditErrorClass =
+  | "moderation_blocked"
+  | "rate_limited"
+  | "upstream_5xx"
+  | "non_retryable";
+
+export function classifyEditError(status: number, body: string): EditErrorClass {
+  if (status === 400 && body.includes("moderation_blocked")) return "moderation_blocked";
+  if (status === 429) return "rate_limited";
+  if (status >= 500 && status < 600) return "upstream_5xx";
+  return "non_retryable";
+}
+
+// Backoff schedule per error class (ms). Length controls the max retry count
+// for that class — moderation gets two fast retries (classifier non-determinism
+// resolves quickly), upstream gets two slower ones (give OpenAI's origin time
+// to recover), rate-limit waits longest. Declared with `let` so retry tests
+// can zero the delays via __setRetryDelaysForTesting without sleeping.
+let RETRY_DELAYS_MS: Record<EditErrorClass, readonly number[]> = {
+  moderation_blocked: [500, 1500],
+  rate_limited: [5000, 15000],
+  upstream_5xx: [2000, 4000],
+  non_retryable: [],
+};
+
+const PROD_RETRY_DELAYS_MS: Record<EditErrorClass, readonly number[]> = {
+  moderation_blocked: [500, 1500],
+  rate_limited: [5000, 15000],
+  upstream_5xx: [2000, 4000],
+  non_retryable: [],
+};
+
+// Test-only — never call from production code. Lets retry unit tests run
+// the loop with zero delay so the suite stays fast.
+export function __setRetryDelaysForTesting(
+  overrides: Partial<Record<EditErrorClass, readonly number[]>>
+): void {
+  RETRY_DELAYS_MS = { ...RETRY_DELAYS_MS, ...overrides };
+}
+export function __resetRetryDelaysForTesting(): void {
+  RETRY_DELAYS_MS = { ...PROD_RETRY_DELAYS_MS };
+}
+
+// Single edit attempt — runs one POST to /v1/images/edits with pre-fetched
+// blobs. Separated from editTryonImage so the retry loop can call it without
+// re-fetching the source images on every attempt.
+async function singleEditAttempt(
+  brideBlob: Blob,
+  dressBlob: Blob,
+  prompt: string,
+  apiKey: string
+): Promise<{ ok: true; b64: string } | { ok: false; status: number; body: string }> {
+  const form = new FormData();
+  form.append("model", EDIT_MODEL);
+  form.append("prompt", prompt);
+  form.append("quality", EDIT_QUALITY);
+  form.append("size", EDIT_SIZE);
+  // The /v1/images/edits endpoint accepts multiple image inputs as repeated
+  // image[] entries, in the same order the prompt names them (REFERENCE A
+  // first, then REFERENCE B).
+  form.append("image[]", dressBlob, "dress.png");
+  form.append("image[]", brideBlob, "bride.png");
+
+  const resp = await fetch(`${OPENAI_BASE}/images/edits`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: form,
+  });
+
+  if (!resp.ok) {
+    const body = await resp.text();
+    return { ok: false, status: resp.status, body };
+  }
+
+  const data = await resp.json();
+  const b64 = data?.data?.[0]?.b64_json;
+  if (typeof b64 !== "string") {
+    return { ok: false, status: 200, body: "OpenAI edit returned no b64_json" };
+  }
+  return { ok: true, b64 };
+}
+
 // Calls /v1/images/edits with two image inputs (bride + dress) and the
 // composed prompt. Returns base64 PNG bytes. ~30–60s synchronous wait per
-// call. Caller is responsible for fitting that wait inside whatever runtime
-// budget it has.
+// attempt; retries on moderation_blocked / 5xx / 429 add up to ~60s more
+// in the worst case. Stays well inside the reconcile-cron's 10-minute
+// per-fitting timeout.
 export async function editTryonImage(params: {
   brideUrl: string;
   dressUrl: string;
@@ -295,34 +388,22 @@ export async function editTryonImage(params: {
     fetchAsBlob(params.dressUrl),
   ]);
 
-  const form = new FormData();
-  form.append("model", EDIT_MODEL);
-  form.append("prompt", params.prompt);
-  form.append("quality", EDIT_QUALITY);
-  form.append("size", EDIT_SIZE);
-  // The /v1/images/edits endpoint accepts multiple image inputs as repeated
-  // image[] entries, in the same order the prompt names them (REFERENCE A
-  // first, then REFERENCE B).
-  form.append("image[]", dressBlob, "dress.png");
-  form.append("image[]", brideBlob, "bride.png");
-
-  const resp = await fetch(`${OPENAI_BASE}/images/edits`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${params.apiKey}` },
-    body: form,
-  });
-
-  if (!resp.ok) {
-    const errText = await resp.text();
-    throw new Error(`OpenAI edit error ${resp.status}: ${errText}`);
+  let last: { status: number; body: string } | null = null;
+  // attempt 0 is the first try; subsequent attempts use RETRY_DELAYS_MS[cls][n-1].
+  for (let attempt = 0; ; attempt++) {
+    const result = await singleEditAttempt(brideBlob, dressBlob, params.prompt, params.apiKey);
+    if (result.ok) return { b64Png: result.b64, prompt: params.prompt };
+    last = { status: result.status, body: result.body };
+    const cls = classifyEditError(result.status, result.body);
+    const delays = RETRY_DELAYS_MS[cls];
+    if (attempt >= delays.length) break;
+    const wait = delays[attempt];
+    console.error(
+      `gpt-image-2 edit attempt ${attempt + 1} failed (${cls}, status ${result.status}); retrying in ${wait}ms`
+    );
+    await new Promise((r) => setTimeout(r, wait));
   }
-
-  const data = await resp.json();
-  const b64 = data?.data?.[0]?.b64_json;
-  if (typeof b64 !== "string") {
-    throw new Error("OpenAI edit returned no b64_json");
-  }
-  return { b64Png: b64, prompt: params.prompt };
+  throw new Error(`OpenAI edit error ${last!.status}: ${last!.body}`);
 }
 
 async function fetchAsBlob(url: string): Promise<Blob> {

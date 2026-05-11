@@ -10,8 +10,14 @@ import {
 
 Deno.env.set("OPENAI_MOCK", "1");
 
-const { captionBride, captionDress, composeTryonPrompt, editTryonImage, OPENAI_MOCK } =
-  await import("./openai.ts");
+const {
+  captionBride,
+  captionDress,
+  classifyEditError,
+  composeTryonPrompt,
+  editTryonImage,
+  OPENAI_MOCK,
+} = await import("./openai.ts");
 
 Deno.test("OPENAI_MOCK is true when env is '1'", () => {
   assertEquals(OPENAI_MOCK, true);
@@ -131,6 +137,39 @@ Deno.test(
     assertEquals(decoded[3], 0x47);
   }
 );
+
+Deno.test("classifyEditError routes 400 with moderation_blocked body to retryable class", () => {
+  assertEquals(
+    classifyEditError(
+      400,
+      '{"error":{"code":"moderation_blocked","message":"safety_violations=[sexual]"}}'
+    ),
+    "moderation_blocked"
+  );
+});
+
+Deno.test("classifyEditError treats other 400s as non-retryable", () => {
+  assertEquals(
+    classifyEditError(400, '{"error":{"code":"invalid_image","message":"bad input"}}'),
+    "non_retryable"
+  );
+});
+
+Deno.test("classifyEditError routes 429 to rate_limited", () => {
+  assertEquals(classifyEditError(429, "Too Many Requests"), "rate_limited");
+});
+
+Deno.test("classifyEditError routes 5xx and 520 to upstream_5xx", () => {
+  assertEquals(classifyEditError(500, "internal"), "upstream_5xx");
+  assertEquals(classifyEditError(502, "bad gateway"), "upstream_5xx");
+  assertEquals(classifyEditError(520, "<html>...520: Web server...</html>"), "upstream_5xx");
+});
+
+Deno.test("classifyEditError treats 401/403/404 as non-retryable", () => {
+  assertEquals(classifyEditError(401, "unauthorized"), "non_retryable");
+  assertEquals(classifyEditError(403, "forbidden"), "non_retryable");
+  assertEquals(classifyEditError(404, "not found"), "non_retryable");
+});
 
 Deno.test("editTryonImage mock ignores the apiKey and URLs entirely", async () => {
   // If the function tried to fetch with these inputs it would throw or
