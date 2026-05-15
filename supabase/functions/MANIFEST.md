@@ -36,14 +36,14 @@ under `supabase/functions/` has no manifest entry.
 
 ## Required env / secrets
 
-| Secret                  | Set on            | Used by                                               |
-| ----------------------- | ----------------- | ----------------------------------------------------- |
-| `OPENAI_API_KEY`        | prod, staging     | `tryon-openai-worker`, `tryon-openai-test`            |
-| `TRYON_WORKER_SECRET`   | prod, staging     | `generate-fitting` → `tryon-openai-worker`            |
-| `RECONCILE_CRON_SECRET` | prod, staging     | pg_cron → `cron-reconcile-fittings`                   |
-| `POLL_TRYON_SECRET`     | prod, staging     | `cron-reconcile-fittings` → `poll-tryon`              |
-| `FASHN_API_KEY`         | (legacy — remove) | None (FASHN provider deprecated; cleanup in progress) |
-| `TRYON_PROVIDER`        | prod, staging     | `generate-fitting` (must be `openai`)                 |
+| Secret                  | Set on        | Used by                                                                                                                                     |
+| ----------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`        | prod, staging | `tryon-openai-worker`, `tryon-openai-test`                                                                                                  |
+| `TRYON_WORKER_SECRET`   | prod, staging | `generate-fitting` → `tryon-openai-worker`                                                                                                  |
+| `RECONCILE_CRON_SECRET` | prod, staging | pg_cron → `cron-reconcile-fittings`                                                                                                         |
+| `POLL_TRYON_SECRET`     | prod, staging | `cron-reconcile-fittings` → `poll-tryon`                                                                                                    |
+| `FASHN_API_KEY`         | prod, staging | `tryon-openai-worker` (fallback when gpt-image-2 returns `moderation_blocked`); legacy: `generate-fitting` (only if `TRYON_PROVIDER=fashn`) |
+| `TRYON_PROVIDER`        | prod, staging | `generate-fitting` (must be `openai`)                                                                                                       |
 
 - **User-JWT + admin** functions (`admin-*`, `tryon-openai-test`) check the
   caller's `auth.uid()` against the `admins` table via the `is_admin()`

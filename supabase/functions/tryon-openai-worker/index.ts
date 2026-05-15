@@ -35,7 +35,7 @@
 import { decodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 import { corsHeaders, getAllowedOrigin } from "../_shared/cors.ts";
 import { createServiceClient } from "../_shared/supabase-client.ts";
-import { runOpenAITryon } from "../_shared/tryon-pipeline.ts";
+import { runFashnTryon, runOpenAITryon } from "../_shared/tryon-pipeline.ts";
 
 // EdgeRuntime is provided by Supabase's Deno edge runtime. Marked optional so
 // `deno test` (which runs without the runtime) doesn't crash; the worker
@@ -45,6 +45,7 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | unde
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY")!;
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
+const FASHN_API_KEY = Deno.env.get("FASHN_API_KEY") ?? "";
 const TRYON_WORKER_SECRET = Deno.env.get("TRYON_WORKER_SECRET") ?? "";
 
 interface RequestBody {
@@ -138,7 +139,33 @@ async function processFittingImage(fittingImageId: string): Promise<void> {
       apiKey: OPENAI_API_KEY,
     });
 
-    if (!result.ok) {
+    // Fall back to FASHN when OpenAI's safety classifier blocks. FASHN
+    // doesn't share OpenAI's classifier and reliably renders the sheer /
+    // strapless dresses that gpt-image-2 hard-blocks (empirically verified
+    // before this slice — see PR description). Only moderation_blocked
+    // triggers fallback; 5xx / 429 / auth errors all surface as failures.
+    let b64Png: string;
+    let provider: "openai" | "fashn" = "openai";
+    if (result.ok) {
+      b64Png = result.data.b64Png;
+    } else if (result.error.includes("moderation_blocked")) {
+      const fashn = await runFashnTryon(serviceClient, {
+        bridePhotoId: photo.id,
+        dressId: img.dress_id,
+        apiKey: FASHN_API_KEY,
+      });
+      if (!fashn.ok) {
+        // Bubble both upstream errors so ops can see which provider failed how.
+        await markFailed(
+          serviceClient,
+          fittingImageId,
+          `${result.error}; FASHN fallback also failed: ${fashn.error}`
+        );
+        return;
+      }
+      b64Png = fashn.data.b64Png;
+      provider = "fashn";
+    } else {
       await markFailed(serviceClient, fittingImageId, result.error);
       return;
     }
@@ -146,7 +173,7 @@ async function processFittingImage(fittingImageId: string): Promise<void> {
     // Decode + upload to the fitting-results bucket. Path mirrors poll-tryon's
     // FASHN-side scheme so the rest of the app (signed-url fetch in fitting
     // details) doesn't need to care which provider produced the bytes.
-    const pngBytes = decodeBase64(result.data.b64Png);
+    const pngBytes = decodeBase64(b64Png);
     const storagePath = `${fitting.salon_id}/${fitting.id}/${img.dress_id}-${crypto.randomUUID()}.png`;
     const { error: uploadErr } = await serviceClient.storage
       .from("fitting-results")
@@ -163,7 +190,12 @@ async function processFittingImage(fittingImageId: string): Promise<void> {
     const now = new Date().toISOString();
     await serviceClient
       .from("fitting_images")
-      .update({ status: "completed", generated_image_path: storagePath, completed_at: now })
+      .update({
+        status: "completed",
+        generated_image_path: storagePath,
+        completed_at: now,
+        provider,
+      })
       .eq("id", fittingImageId);
   } catch (err) {
     await markFailed(serviceClient, fittingImageId, errMsg(err)).catch(() => {});

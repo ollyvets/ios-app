@@ -247,9 +247,11 @@ export const handler = async (req: Request): Promise<Response> => {
 
     // 9. Submit jobs to the configured try-on provider.
     if (TRYON_PROVIDER === "openai") {
-      // Fan out to tryon-openai-worker per image. Each worker holds its own
-      // 150s budget for one ~30–60s gpt-image-2 call. The reconcile cron is
-      // still the safety net for crashed/hung workers (10-min timeout).
+      // Fan out to tryon-openai-worker per image. Each worker has the Pro-tier
+      // EdgeRuntime.waitUntil budget (~400s) for one gpt-image-2 call (~30-60s),
+      // optional retry (~60s with 500ms backoff), and possible FASHN fallback
+      // (~120s incl. poll). The reconcile cron is still the safety net for
+      // crashed / hung workers (10-min timeout).
       // poll-tryon already filters on fashn_job_id IS NOT NULL, so it leaves
       // OpenAI rows alone — the worker is the only writer for those.
       await Promise.all(

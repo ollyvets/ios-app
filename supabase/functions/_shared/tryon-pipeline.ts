@@ -8,6 +8,8 @@
 // bride_photos and dresses rows, signing storage URLs, and resolving
 // inputs by ID.
 
+import { encodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
+import { fashnRun, fashnStatus } from "./fashn.ts";
 import {
   type BrideCaption,
   captionBride,
@@ -18,6 +20,12 @@ import {
 } from "./openai.ts";
 
 const SIGNED_URL_EXPIRY = 600; // 10 min
+
+// FASHN inline-fallback poll cadence. FASHN's tryon-max model returns in
+// ~30-90s typically; we cap the wait so a stuck job can't hold the worker
+// open forever (reconcile cron will still catch hangs at the 10-min mark).
+const FASHN_POLL_INTERVAL_MS = 3000;
+const FASHN_POLL_TIMEOUT_MS = 2 * 60 * 1000;
 
 export type RunOpenAITryonResult = {
   prompt: string;
@@ -96,6 +104,96 @@ export async function runOpenAITryon(
     };
   } catch (err) {
     return { ok: false, error: `gpt-image-2 edit failed: ${errMsg(err)}` };
+  }
+}
+
+// FASHN fallback runner. Called by the OpenAI worker after gpt-image-2 returns
+// moderation_blocked for two attempts in a row — FASHN doesn't have OpenAI's
+// safety classifier and has been verified to render sheer/strapless dress
+// composites that OpenAI hard-blocks (see PR description for empirical test).
+//
+// Unlike runOpenAITryon, this is fully synchronous from the caller's
+// perspective: fashnRun submits a job, then we poll fashnStatus until the
+// model finishes and download the output bytes inline. Total wait ~30-90s
+// for tryon-max balanced. Captions are NOT used here — FASHN takes raw
+// image inputs.
+export type RunFashnTryonResult = { b64Png: string };
+export type RunFashnTryonOutput =
+  | { ok: true; data: RunFashnTryonResult }
+  | { ok: false; error: string };
+
+export async function runFashnTryon(
+  client: Client,
+  input: { bridePhotoId: string; dressId: string; apiKey: string }
+): Promise<RunFashnTryonOutput> {
+  if (!input.apiKey) return { ok: false, error: "FASHN_API_KEY is not configured" };
+
+  const { data: photo } = await client
+    .from("bride_photos")
+    .select("id, image_path")
+    .eq("id", input.bridePhotoId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!photo) return { ok: false, error: "Bride photo not found" };
+
+  const { data: dress } = await client
+    .from("dresses")
+    .select("id, image_path")
+    .eq("id", input.dressId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!dress) return { ok: false, error: "Dress not found" };
+
+  const [brideUrl, dressUrl] = await Promise.all([
+    signedUrl(client, "bride-photos", photo.image_path),
+    signedUrl(client, "dresses", dress.image_path),
+  ]);
+  if (!brideUrl || !dressUrl) return { ok: false, error: "Failed to sign storage URLs" };
+
+  let jobId: string;
+  try {
+    const run = await fashnRun({ brideUrl, garmentUrl: dressUrl, apiKey: input.apiKey });
+    jobId = run.id;
+  } catch (err) {
+    return { ok: false, error: `FASHN run failed: ${errMsg(err)}` };
+  }
+
+  // Inline poll loop. fashnStatus already returns 'rate_limited' as a
+  // distinct state — we treat it the same as 'processing' and keep waiting.
+  const deadline = Date.now() + FASHN_POLL_TIMEOUT_MS;
+  let outputUrl = "";
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, FASHN_POLL_INTERVAL_MS));
+    let status;
+    try {
+      status = await fashnStatus(jobId, input.apiKey, brideUrl, dressUrl);
+    } catch (err) {
+      return { ok: false, error: `FASHN status check failed: ${errMsg(err)}` };
+    }
+    if (status.status === "completed") {
+      outputUrl = status.outputUrl;
+      break;
+    }
+    if (status.status === "failed") {
+      return { ok: false, error: `FASHN job failed: ${status.error}` };
+    }
+    // processing | rate_limited — keep polling
+  }
+  if (!outputUrl) {
+    return { ok: false, error: `FASHN job timed out after ${FASHN_POLL_TIMEOUT_MS / 1000}s` };
+  }
+
+  // Download the output PNG and return as base64 so the caller can reuse the
+  // same upload path it uses for OpenAI results.
+  try {
+    const resp = await fetch(outputUrl);
+    if (!resp.ok) {
+      return { ok: false, error: `FASHN output fetch failed: ${resp.status}` };
+    }
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    return { ok: true, data: { b64Png: encodeBase64(bytes) } };
+  } catch (err) {
+    return { ok: false, error: `FASHN output download failed: ${errMsg(err)}` };
   }
 }
 

@@ -60,6 +60,7 @@ export type FittingImage = {
   error_message: string | null;
   created_at: string;
   completed_at: string | null;
+  provider: "openai" | "fashn";
 };
 
 export type DemoPin = {

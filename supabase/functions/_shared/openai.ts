@@ -300,19 +300,24 @@ export function classifyEditError(status: number, body: string): EditErrorClass 
 }
 
 // Backoff schedule per error class (ms). Length controls the max retry count
-// for that class — moderation gets two fast retries (classifier non-determinism
-// resolves quickly), upstream gets two slower ones (give OpenAI's origin time
-// to recover), rate-limit waits longest. Declared with `let` so retry tests
-// can zero the delays via __setRetryDelaysForTesting without sleeping.
+// for that class.
+//   moderation_blocked: one fast retry. The worker falls back to FASHN after
+//     this exhausts, and FASHN has been verified to handle the cases OpenAI
+//     hard-blocks — adding a second OpenAI retry would just push that
+//     fallback ~80s further out for the same probabilistic payoff.
+//   upstream_5xx: two slower retries — give OpenAI's origin time to recover.
+//   rate_limited: longest waits — 429s for image edits are rare.
+// Declared with `let` so retry tests can zero the delays via
+// __setRetryDelaysForTesting without sleeping.
 let RETRY_DELAYS_MS: Record<EditErrorClass, readonly number[]> = {
-  moderation_blocked: [500, 1500],
+  moderation_blocked: [500],
   rate_limited: [5000, 15000],
   upstream_5xx: [2000, 4000],
   non_retryable: [],
 };
 
 const PROD_RETRY_DELAYS_MS: Record<EditErrorClass, readonly number[]> = {
-  moderation_blocked: [500, 1500],
+  moderation_blocked: [500],
   rate_limited: [5000, 15000],
   upstream_5xx: [2000, 4000],
   non_retryable: [],
