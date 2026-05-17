@@ -114,8 +114,8 @@ export async function runOpenAITryon(
 //
 // Unlike runOpenAITryon, this is fully synchronous from the caller's
 // perspective: fashnRun submits a job, then we poll fashnStatus until the
-// model finishes and download the output bytes inline. Total wait ~30-90s
-// for tryon-max balanced. Captions are NOT used here — FASHN takes raw
+// model finishes and download the output bytes inline. Total wait ~30-100s
+// for tryon-max quality. Captions are NOT used here — FASHN takes raw
 // image inputs.
 export type RunFashnTryonResult = { b64Png: string };
 export type RunFashnTryonOutput =

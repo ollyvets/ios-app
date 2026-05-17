@@ -37,7 +37,12 @@ export async function fashnRun(params: FashnRunParams): Promise<{ id: string }> 
         model_image: params.brideUrl,
         product_image: params.garmentUrl,
         resolution: "1k",
-        generation_mode: "balanced",
+        // "quality" empirically fixes a head-to-body ratio artifact that
+        // "balanced" exhibits on slim / teen frames (head rendered too
+        // large for the body). Costs ~30-60s more per generation but
+        // stays well inside the worker's 10-min timeout and the Pro tier
+        // ~400s waitUntil cap.
+        generation_mode: "quality",
         output_format: "png",
       },
     }),

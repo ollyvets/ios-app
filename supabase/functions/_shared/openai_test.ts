@@ -115,6 +115,12 @@ Deno.test("composeTryonPrompt keeps the structural scaffolding language", () => 
   assertStringIncludes(sample, "STRICTLY preserve");
   assertStringIncludes(sample, "Replace ONLY");
   assertStringIncludes(sample, "photorealistic");
+  // Body-shape preservation block — added after empirical testing showed
+  // gpt-image-2 slimming plus-size brides toward a fashion-model frame.
+  // Assert on substrings that don't span the prompt's hand-wrapped newlines.
+  assertStringIncludes(sample, "HER BODY AS-IS");
+  assertStringIncludes(sample, "DO NOT slim");
+  assertStringIncludes(sample, "NOT a fashion model");
 });
 
 Deno.test(

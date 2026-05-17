@@ -244,6 +244,15 @@ the EXACT woman from REFERENCE B wearing the EXACT wedding gown from
 REFERENCE A, composited into her original studio scene.
 STRICTLY preserve from REFERENCE B (treat it as the base plate):
 - Her face, identity, skin tone, bone structure and features — identical.
+- HER BODY AS-IS: her exact build, height, weight distribution, shoulder
+  width, waist, hips, arms, legs, and overall proportions. DO NOT slim
+  her down. DO NOT lengthen her limbs. DO NOT narrow her waist or
+  shoulders. DO NOT shrink or enlarge her head. DO NOT change her
+  head-to-body ratio. If she is curvy / plus-size / petite / tall /
+  short / teenage / has wide hips / has broad shoulders — render her
+  EXACTLY as she appears in REFERENCE B. She is NOT a fashion model and
+  must NOT be redrawn to look like one. The gown must drape on HER body,
+  not on an idealized version.
 - Her hair: ${bride.hair}.
 - Her exact standing pose: ${bride.pose}.
 - Her background: ${bride.background}.
