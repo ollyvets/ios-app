@@ -18,10 +18,10 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/home\/?$/, { timeout: 10_000 });
 }
 
-// Parse the "N of 50 dresses" counter that catalog renders when dresses.length > 0.
+// Parse the "N of 100 dresses" counter that catalog renders when dresses.length > 0.
 // Returns 0 when the counter isn't present (empty catalog).
 async function readDressCount(page: Page): Promise<number> {
-  const counter = page.getByText(/of 50 dresses/).first();
+  const counter = page.getByText(/of 100 dresses/).first();
   if ((await counter.count()) === 0) return 0;
   const text = (await counter.textContent()) ?? "";
   const match = text.match(/(\d+)\s+of/);

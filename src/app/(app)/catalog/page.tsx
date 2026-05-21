@@ -12,7 +12,7 @@ import { Pencil, ImageOff, Search } from "lucide-react";
 import type { Dress } from "@/lib/types/database";
 import { compressImage, UPLOAD_EXT, UPLOAD_MIME } from "@/lib/compress";
 
-const MAX_DRESSES = 50;
+const MAX_DRESSES = 100;
 const NAME_MAX = 60;
 
 export default function CatalogPage() {
