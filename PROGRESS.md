@@ -1,6 +1,6 @@
 # Bridal Studio — Implementation Progress
 
-> Last updated: 2026-04-20 (Session 6)
+> Last updated: 2026-05-25 (Session 8)
 
 ## Implementation Plan
 
@@ -181,6 +181,45 @@ Verification at session end:
 - `https://studio.ibride.online/` → 200 with valid cert.
 - Prod `cron-reconcile-fittings` firing every 20s, 200 responses, idle baseline.
 - Resilience smoke-test (staging): direct-API `generate-fitting` → no browser polling → cron finalized within one cycle (<20s).
+
+### Session 7 (2026-04-21 → 05-21) — Admin panel + try-on engine swapped to OpenAI gpt-image-2
+
+Backfill: a month of merged work that was never logged (PROGRESS.md jumped from Session 6 straight to here). Grouped by theme; full per-PR detail lives in the commits and the auto-memory `project_current_state`.
+
+**Admin panel (PRs #40–#43):** foundation salon list + create (#40), top-up credits (#41), suspend/unsuspend (#42), recent-fittings list on salon detail (#43).
+
+**Try-on engine migrated FASHN → OpenAI gpt-image-2 (PRs #45, #48–#51):**
+
+- #45 — gpt-image-2 replaces FASHN as primary try-on provider.
+- #48 — `TRYON_PROVIDER` fails closed (no silent FASHN fallback).
+- #49 — retry gpt-image-2 on `moderation_blocked` / 5xx / 429 with per-class backoff.
+- #50 — fall back to FASHN when gpt-image-2 hard-blocks on moderation; new `fitting_images.provider` column (migration 020).
+- #51 — "her body as-is" preservation block (stops slimming plus-size brides); FASHN `generation_mode` balanced→quality.
+
+**Auth / security (PRs #46–#47):** closed the unauthenticated edge-fn pipeline — deleted legacy fns, gated `poll-tryon` (#46); unified demo identity on `auth_user_id`, restored demo Generate (#47).
+
+**UX + credits (PRs #35–#38):** toasts for background try-on completion, upload failures, and a 10%-remaining low-credit warning (#35/#36/#37); new salons default to 100 try-on credits, was 200 (#38).
+
+**Chore (PRs #32, #34):** generated PWA icons; fixed bottom-nav click-to-navigate test flake.
+
+**Debt / gotchas surfaced (now in auto-memory):**
+
+- `deploy-staging-functions.yml` doesn't run migrations → schema-touching slices silently break staging until manual `db:push` (bit us on #50 / migration 020).
+- CI test glob (`find -name "test.ts"`) misses `*_test.ts` files → 31+ try-on tests don't gate CI.
+- OpenAI moderation classifier is non-deterministic on borderline sheer dresses; FASHN passes the cases OpenAI hard-blocks.
+- Pre-existing OpenAI-path refund gap: `markFailed` can beat the reconcile cron's pending count.
+
+**Customers:** dorinaacheldayev (sheer-dress moderation cluster — addressed by #49/#50); Pure Bride password reset (2026-05-17). **Prod deploys:** #45–#48 early May; #49/#50/#51 on 2026-05-17 (prod HEAD `c40c6c5`).
+
+### Session 8 (2026-05-25) — Prod limit bumps + recovered a dead deploy
+
+- Ops (no commits): raised salon "La Novia" (Victoria, `3673267@gmail.com`) try-on limit 150→1000 via direct `salon_profiles` data update — she was maxed at 150/150.
+- Shipped the catalog dress cap 50→100 to prod (commit `7b89657`). It had been stuck: the 2026-05-21 prod deploy failed at the edge-functions job (`Unauthorized` — expired `SUPABASE_ACCESS_TOKEN`), and since hosting/migrate are downstream, the frontend bump never shipped — prod silently served 50 for 4 days.
+- Fix: rotated the `SUPABASE_ACCESS_TOKEN` secret, re-ran `deploy.yml` — all four jobs green, `7b89657` now live (prod HEAD `c40c6c5` → `7b89657`).
+- Gotcha: the catalog dress limit is a global frontend constant (`MAX_DRESSES` in `catalog/page.tsx`), not per-salon — can't raise it for one salon without a code deploy affecting all. And a failed prod deploy at an early job leaves migrations + frontend unshipped (chain: build → edge-functions → migrate → hosting).
+- Note: the dress limit is client-side JS; salons see the new cap on next app reload (SW serves scripts network-first), no re-login needed.
+- Debt: GH Actions still on Node 20 (forced to Node 24 on 2026-06-02) — needs an action-version bump PR.
+- Next: consider per-salon dress limits; bump GH Actions to Node 24.
 
 ## Next Steps
 
