@@ -13,7 +13,7 @@ interface TopBarProps {
 
 export function TopBar({ title, backLabel, onBack, subtitle, action }: TopBarProps) {
   return (
-    <div className="h-[var(--topbar-h)] bg-surface border-b border-border flex items-center px-4 pt-[30px] shrink-0 relative z-10">
+    <div className="min-h-[var(--topbar-h)] bg-surface border-b border-border flex items-center px-4 pt-safe pb-2 shrink-0 relative z-10">
       {backLabel && onBack ? (
         <>
           <button

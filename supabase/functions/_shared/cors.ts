@@ -3,6 +3,7 @@ const EXACT_ORIGINS = [
   "https://ibride-salon.web.app",
   "https://studio.ibride.online",
   "http://localhost:3000",
+  "capacitor://localhost"
 ];
 
 // Firebase Hosting preview channels created by .github/workflows/deploy-preview.yml
